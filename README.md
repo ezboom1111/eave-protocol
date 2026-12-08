@@ -38,9 +38,9 @@
 
 ---
 
-## 3. Solana Devnet 9단계 검증 스크립트 (Native Token-2022)
+## 3. Solana Devnet 8단계 검증 스크립트 (Native Token-2022)
 
-> **투명성 고지**: 해커톤 데모는 커스텀 온체인 Rust/Anchor 프로그램 없이 `@solana/spl-token` (`v0.4.15`) 네이티브 **Token-2022** 확장과 Memo Program, 운영자 서명 정산으로 9단계 상태 전이와 실패 TX 2종을 검증합니다. 메인넷 전환 전 감사받은 Anchor PDA 볼트 + Squads v4 멀티시그 + `sRFC 37 Token ACL`로 교체합니다.
+> **투명성 고지**: 해커톤 데모는 커스텀 온체인 Rust/Anchor 프로그램 없이 `@solana/spl-token` (`v0.4.15`) 네이티브 **Token-2022** 확장과 Memo Program, 운영자 서명 정산으로 8단계 상태 전이와 실패 TX 2종을 검증합니다. 메인넷 전환 전 감사받은 Anchor PDA 볼트 + Squads v4 멀티시그 + `sRFC 37 Token ACL`로 교체합니다.
 
 1. 모의 담보 민트 `tUSDY` 생성 및 KYC 지갑 2곳(`UP` 40,000 / `DOWN` 30,000) + 국채이자 준비금(`2,250`) 세팅.
 2. `eaveUP`, `eaveDOWN` Token-2022 민트 생성 (`DefaultAccountState::Frozen` + `PausableConfig`, `PermissionedBurn` 미사용).
@@ -59,7 +59,7 @@
 npm install
 npm run dev           # http://localhost:3000
 
-# Solana Devnet 9단계 실전 TX 실행
+# Solana Devnet 8단계 실전 TX 실행
 npm run devnet:init   # 4개 데브넷 테스트 지갑 생성 (.devnet-wallets.json, gitignored)
 # https://faucet.solana.com/ 에서 operator 주소로 0.05+ Devnet SOL 수령 후:
 npm run devnet:run    # 실제 Devnet TX 생성 및 src/lib/devnet-proofs.json 자동 갱신
