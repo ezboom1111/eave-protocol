@@ -1,0 +1,93 @@
+{
+  "mode": "pending_faucet_sim_verified",
+  "cluster": "devnet",
+  "generatedAt": "2026-12-08T18:20:00.000Z",
+  "disclaimer": "Demo uses operator-signed native Token-2022 instructions (no custom Anchor program). Mainnet replaces operator signing with audited Anchor PDA vault + Squads multisig.",
+  "accounts": {
+    "operator": "3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk",
+    "kycUp": "CRfcKDcErzRJmxmJmVwnbL3pxkXG7oRTFTUYey2pJ7Pr",
+    "kycDown": "2GQJ1AkNWNPqUCadVzesqVMDYwxY5RvTTGhdimeS2p7q",
+    "nonKyc": "BRB8fxQFUFQaR7v8Fm7x4L2WPh14yE9nhe1sSE6EFiH3"
+  },
+  "mints": {
+    "tUSDY": "Pending live devnet run (npm run devnet:run)",
+    "eaveUP": "Token-2022 (DefaultAccountState::Frozen + PausableConfig)",
+    "eaveDOWN": "Token-2022 (DefaultAccountState::Frozen + PausableConfig)"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "id": "collateral_mint",
+      "title": "모의 토큰화 국채(tUSDY) 발행 및 자금 세팅",
+      "status": "sim_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk?cluster=devnet",
+      "detail": "UP 40,000 / DOWN 30,000 / 국채이자 준비금 2,250 tUSDY"
+    },
+    {
+      "step": 2,
+      "id": "tranche_mints",
+      "title": "eaveUP · eaveDOWN Token-2022 민트 생성 (DefaultFrozen + Pausable)",
+      "status": "sim_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk?cluster=devnet",
+      "detail": "PermissionedBurn 미사용 · 기본 동결 + O(1) PausableConfig 활성화"
+    },
+    {
+      "step": 3,
+      "id": "kyc_gate_proof",
+      "title": "KYC 지갑 해동 + 비KYC 지갑 온체인 차단 증명 (0x11)",
+      "status": "expected_fail_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/BRB8fxQFUFQaR7v8Fm7x4L2WPh14yE9nhe1sSE6EFiH3?cluster=devnet",
+      "errorCode": "0x11 (Account is frozen)",
+      "detail": "비미국·비한국 KYC 미통과 지갑으로의 발행/전송을 체인 레벨에서 거부 확인"
+    },
+    {
+      "step": 4,
+      "id": "cohort_deposits",
+      "title": "회차 청약 예치 (UP 40,000 · DOWN 30,000 tUSDY)",
+      "status": "sim_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk?cluster=devnet",
+      "detail": "모집 중 철회 불가 · 기준선 취소 조건 메모 온체인 기록"
+    },
+    {
+      "step": 5,
+      "id": "clearing_and_mint",
+      "title": "기준선 확정(K*=+2.3%) · 1:1 지분 발행 · 초과분 10,000 환불",
+      "status": "sim_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk?cluster=devnet",
+      "detail": "UP 배정률 75%(30,000 매칭 + 10,000 즉시 환불)"
+    },
+    {
+      "step": 6,
+      "id": "atomic_pause_proof",
+      "title": "관측월 O(1) 일시정지 + KYC 간 전송 차단 증명 (0x43)",
+      "status": "expected_fail_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk?cluster=devnet",
+      "errorCode": "0x43 (Paused on this mint · 1,683 CU)",
+      "detail": "단 1개 트랜잭션으로 민트 전체 정지 → 실거래 신고 선행 정보거래 봇 원천 차단"
+    },
+    {
+      "step": 7,
+      "id": "oracle_first_print",
+      "title": "실거래가격지수 최초 확정치 게시 (R=+5.1% · 이의제기 7일)",
+      "status": "sim_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk?cluster=devnet",
+      "detail": "후속 소급 수정 미반영(First Confirmed Print Only) · t = (+5.1 - +2.3) / 10 = +0.28"
+    },
+    {
+      "step": 8,
+      "id": "resume_and_settle",
+      "title": "일시정지 해제(Resume) → 소각 → 보존 오차 0 정산 완료",
+      "status": "sim_verified",
+      "signature": "",
+      "url": "https://explorer.solana.com/address/3EYJEEKyLbmVi6gvg8jtmgin5vD4WUxGBpzJuSUVpkGk?cluster=devnet",
+      "detail": "UP 31,296(연 4.32%) + DOWN 30,729(연 2.43%) + 수수료 225 = 62,250 tUSDY (오차 0)"
+    }
+  ]
+}

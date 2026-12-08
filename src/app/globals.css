@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    background-color: #ffffff;
+    color: #191f28;
+  }
+}
+
+/* Clean custom range input matching Toss / Ondo precision */
+input[type="range"].eave-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981 0%, #94a3b8 48%, #3182f6 100%);
+  outline: none;
+}
+input[type="range"].eave-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #191f28;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+input[type="range"].eave-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}

@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>Eave V4.1 — 부산 블록체인 해커톤 2026 발표 소개서 (Track 02 Solana Venture)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #191F28;
+    --ink-2: #4E5968;
+    --ink-3: #8B95A1;
+    --ink-4: #B0B8C1;
+    --line: #E5E8EB;
+    --surface: #F2F4F6;
+    --surface-2: #F9FAFB;
+    --bg: #FFFFFF;
+    --up: #F04452;
+    --up-tint: rgba(240, 68, 82, 0.10);
+    --down: #3182F6;
+    --down-tint: rgba(49, 130, 246, 0.10);
+    --ok: #03B26C;
+    --pause: #FE9800;
+    --dark-bg: #0A0A0E;
+    --dark-line: rgba(250, 250, 250, 0.12);
+    --dark-ink: #FFFFFF;
+    --dark-ink-2: rgba(250, 250, 250, 0.72);
+    --font: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    --mono: "JetBrains Mono", "Pretendard Variable", "Pretendard", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: var(--font);
+    background: #111318;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page {
+    size: 1920px 1080px;
+    margin: 0;
+  }
+
+  .slide {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--bg);
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 76px 96px 56px 96px;
+  }
+  .slide.dark {
+    background: var(--dark-bg);
+    color: var(--dark-ink);
+  }
+  .slide.fullbleed {
+    padding: 0;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 14px;
+  }
+  .dark .eyebrow { color: rgba(250, 250, 250, 0.6); }
+
+  .headline {
+    font-size: 54px;
+    font-weight: 700;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .dark .headline { color: #FFFFFF; }
+
+  .subhead {
+    margin-top: 14px;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .dark .subhead { color: var(--dark-ink-2); }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    font-size: 15px;
+    color: var(--ink-3);
+  }
+  .dark .footer {
+    border-top-color: var(--dark-line);
+    color: rgba(250, 250, 250, 0.52);
+  }
+  .footer-right {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .card {
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 24px;
+    padding: 32px;
+  }
+  .card-soft {
+    background: var(--surface-2);
+    border: 1.5px solid var(--line);
+    border-radius: 24px;
+    padding: 32px;
+  }
+  .dark-card {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1.5px solid var(--dark-line);
+    border-radius: 24px;
+    padding: 32px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .pill-ok { background: rgba(3, 178, 108, 0.12); color: #03B26C; }
+  .pill-up { background: var(--up-tint); color: var(--up); }
+  .pill-dn { background: var(--down-tint); color: var(--down); }
+  .pill-pause { background: rgba(254, 152, 0, 0.15); color: #D97706; }
+  .pill-muted { background: var(--surface); color: var(--ink-2); }
+
+  .busan-bar {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #E3007F 0%, #5F1985 50%, #0085CD 100%);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+
+  table.clean {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 22px;
+  }
+  table.clean th {
+    text-align: left;
+    padding: 16px 20px;
+    font-size: 16px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 2px solid var(--ink);
+  }
+  table.clean td {
+    padding: 20px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== SLIDE 1: DARK COVER (TOSS HERO + HAEUNDAE PHOTO) ==================== -->
+<section class="slide dark fullbleed">
+  <img src="../public/images/hero-haeundae.jpg" alt="부산 해운대 야경" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.78;" />
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(10,10,14,0.28) 0%, rgba(10,10,14,0.52) 48%, rgba(10,10,14,0.94) 100%);"></div>
+
+  <div style="position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:72px 96px 64px 96px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="width:46px;height:46px;border-radius:14px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;">
+          <svg width="26" height="26" viewBox="0 0 16 16" fill="none"><path d="M2 9.5L8 3.5L14 9.5" stroke="#191F28" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12.5H11.5" stroke="#191F28" stroke-opacity="0.55" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <span style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Eave</span>
+      </div>
+      <div class="mono" style="padding:10px 20px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);font-size:16px;font-weight:600;backdrop-filter:blur(8px);">
+        BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 SOLANA VENTURE
+      </div>
+    </div>
+
+    <div style="max-width:1380px;">
+      <div class="mono" style="font-size:18px;font-weight:600;letter-spacing:0.1em;color:#03B26C;margin-bottom:20px;">
+        SOLANA RFS #1 · ONCHAIN HOUSING FUTURES REIMAGINED
+      </div>
+      <h1 style="font-size:86px;font-weight:800;line-height:1.15;letter-spacing:-0.03em;color:#FFFFFF;">
+        Eave: 이자만 거는<br />집값 기준선 저축
+      </h1>
+      <p style="margin-top:28px;font-size:32px;font-weight:500;color:rgba(255,255,255,0.84);line-height:1.45;">
+        원금은 국채에, 기준선은 시장이 정한다.
+      </p>
+      <div style="margin-top:42px;display:flex;gap:16px;align-items:center;">
+        <span class="mono" style="padding:12px 22px;border-radius:12px;background:rgba(255,255,255,0.14);font-size:17px;font-weight:600;">Token-2022 DefaultFrozen + O(1) Pausable</span>
+        <span class="mono" style="padding:12px 22px;border-radius:12px;background:rgba(255,255,255,0.14);font-size:17px;font-weight:600;">해운대 실거래가 1호 데모</span>
+        <span class="mono" style="padding:12px 22px;border-radius:12px;background:rgba(255,255,255,0.14);font-size:17px;font-weight:600;">발행사 방향 위험 0원</span>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:16px;color:rgba(255,255,255,0.62);">
+      <span>Photo: Busan Gwangan Bridge &amp; Haeundae (Unsplash, Lucas Schneider) · 해커톤 Devnet 프로토타입 (판매·청약 아님)</span>
+      <span class="mono" style="font-weight:600;">EAVE V4.1 · 01 / 12</span>
+    </div>
+  </div>
+  <div class="busan-bar"></div>
+</section>
+
+<!-- ==================== SLIDE 2: PROBLEM (ONDO KPI CARDS + LIVING PHOTO) ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">01 · THE PROBLEM — WHY HOUSING DERIVATIVES KEEP DYING</div>
+    <h2 class="headline">주택 위험을 받아 줄 반대편이 없다</h2>
+    <p class="subhead">기존 주택 파생은 모두 <strong>원금을 걸고(청산·전액 손실)</strong>, 한쪽으로 몰리면 거래 상대방이 사라져 무너졌습니다.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.05fr 1.25fr;gap:40px;align-items:stretch;margin:28px 0;">
+    <!-- Left editorial photo + RFS #1 quote -->
+    <div style="position:relative;border-radius:24px;overflow:hidden;border:1.5px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end;">
+      <img src="../public/images/living-calm.jpg" alt="주거 목돈 페인포인트" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.88) 100%);"></div>
+      <div style="position:relative;z-index:2;padding:36px;color:#FFFFFF;">
+        <div class="mono" style="font-size:14px;color:#03B26C;font-weight:700;margin-bottom:12px;">SOLANA FOUNDATION RFS #1 (2026.11.09 · MATTY TAYLOR)</div>
+        <p style="font-size:26px;font-weight:700;line-height:1.45;">
+          “집주인과 내 집 마련 저축자 모두를 위한 도시 주택지수 시장. 가장 큰 숙제는 <u>반대편 거래 상대를 누가 서 주느냐</u>이다.”
+        </p>
+        <p style="margin-top:14px;font-size:18px;color:rgba(255,255,255,0.78);line-height:1.5;">
+          1~2년 내 계약금으로 쓸 목돈은 QQQ·주식에 넣을 수 없어 예금에 묶이지만, 기존 온체인 선물은 10배 청산과 펀딩비로 일반인을 쫓아냈습니다.
+        </p>
+      </div>
+    </div>
+
+    <!-- Right 3 Ondo-style stacked KPI evidence cards -->
+    <div style="display:flex;flex-direction:column;gap:20px;justify-content:space-between;">
+      <div class="card-soft" style="padding:26px 32px;display:flex;justify-content:space-between;align-items:center;gap:24px;">
+        <div>
+          <div class="mono" style="font-size:14px;font-weight:700;color:var(--ink-3);">PARCL · SOLANA HOUSING PERPS</div>
+          <div style="font-size:22px;font-weight:700;margin-top:6px;">레버리지·펀딩비·에어드롭 이탈</div>
+          <div style="font-size:16px;color:var(--ink-2);margin-top:4px;">ATH $185.59M (2024.04) → $6,197 (2026.12)</div>
+        </div>
+        <div class="num" style="font-size:56px;font-weight:800;color:var(--up);white-space:nowrap;">-99.99%</div>
+      </div>
+
+      <div class="card-soft" style="padding:26px 32px;display:flex;justify-content:space-between;align-items:center;gap:24px;">
+        <div>
+          <div class="mono" style="font-size:14px;font-weight:700;color:var(--ink-3);">MACROSHARES (UMM / DMM · 2009)</div>
+          <div style="font-size:22px;font-weight:700;margin-top:6px;">고정 1:1 짝 트랜치 한쪽 쏠림 데드락</div>
+          <div style="font-size:16px;color:var(--ink-2);margin-top:4px;">로버트 쉴러 상장 ETP, 수요 편중으로 조기 청산</div>
+        </div>
+        <div class="num" style="font-size:54px;font-weight:800;color:var(--ink);white-space:nowrap;">6개월 청산</div>
+      </div>
+
+      <div class="card-soft" style="padding:26px 32px;display:flex;justify-content:space-between;align-items:center;gap:24px;">
+        <div>
+          <div class="mono" style="font-size:14px;font-weight:700;color:var(--ink-3);">KALSHI HOUSING · CME CASE-SHILLER</div>
+          <div style="font-size:22px;font-weight:700;margin-top:6px;">이진 전액손실($0/$1) &amp; 초저유동성</div>
+          <div style="font-size:16px;color:var(--ink-2);margin-top:4px;">Kalshi 도시당 $6K~$18K · CME 미결제 수십 계약</div>
+        </div>
+        <div class="num" style="font-size:48px;font-weight:800;color:var(--down);white-space:nowrap;">$6K~$18K</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>출처: DefiLlama (Parcl, 2026.12) · Kalshi Real Estate (2026.11) · CME / HomePriceFutures · TheStreet / ETFTrends (2009.12) · solana.com/request-for-startups</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 02 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 3: SOLUTION (VAULT 3D + CONSERVATION INVARIANT) ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">02 · THE SOLUTION — ZERO-LIQUIDATION CONSERVATION POOL</div>
+    <h2 class="headline">원금은 국채에 두고, 이자만 1:1로 나눈다</h2>
+    <p class="subhead">원금은 건드리지 않고 만기에 돌려받는 구조로 잠그고, 발생하는 국채 순이자(연 3.375%)만 집값 기준선에 따라 나눕니다.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:center;margin:20px 0;">
+    <!-- Left: Clean visual flow + exact formula -->
+    <div style="display:flex;flex-direction:column;gap:22px;">
+      <!-- 3-step horizontal flow diagram -->
+      <div class="card-soft" style="padding:28px;">
+        <div class="mono" style="font-size:14px;font-weight:700;color:var(--ink-3);margin-bottom:18px;">CASHFLOW ARCHITECTURE</div>
+        <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1.25fr;align-items:center;gap:14px;">
+          <div style="background:#FFF;border:1.5px solid var(--line);border-radius:16px;padding:18px;text-align:center;">
+            <div style="font-size:15px;color:var(--ink-3);font-weight:600;">1:1 예치 원금</div>
+            <div style="font-size:24px;font-weight:800;margin-top:4px;">▲ 오름 · ▼ 내림</div>
+          </div>
+          <div style="font-size:26px;font-weight:700;color:var(--ink-3);">→</div>
+          <div style="background:#191F28;color:#FFF;border-radius:16px;padding:18px;text-align:center;">
+            <div style="font-size:14px;color:rgba(255,255,255,0.68);font-weight:600;">만기 원금 보관</div>
+            <div style="font-size:22px;font-weight:800;margin-top:4px;">토큰화 국채</div>
+            <div class="mono" style="font-size:13px;color:#03B26C;margin-top:4px;">총 3.75% · 순 3.375%</div>
+          </div>
+          <div style="font-size:26px;font-weight:700;color:var(--ink-3);">→</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="background:var(--up-tint);border:1.5px solid rgba(240,68,82,0.3);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:800;color:var(--up);font-size:17px;">▲ 오름 이자</span>
+              <span class="mono num" style="font-weight:700;font-size:16px;color:var(--up);">0 ~ 6.75%</span>
+            </div>
+            <div style="background:var(--down-tint);border:1.5px solid rgba(49,130,246,0.3);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:800;color:var(--down);font-size:17px;">▼ 내림 이자</span>
+              <span class="mono num" style="font-weight:700;font-size:16px;color:var(--down);">0 ~ 6.75%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conservation mono box -->
+      <div style="background:#191F28;color:#FFF;border-radius:20px;padding:28px 32px;">
+        <div class="mono" style="font-size:14px;color:#03B26C;font-weight:700;">MATHEMATICAL INVARIANT (발행사 방향 위험 0원)</div>
+        <div class="mono num" style="font-size:26px;font-weight:700;margin-top:12px;letter-spacing:-0.01em;">
+          ▲ 오름 이자 + ▼ 내림 이자 = 2 × r_net = 연 6.75%
+        </div>
+        <p style="margin-top:12px;font-size:19px;color:rgba(255,255,255,0.78);line-height:1.5;">
+          집값이 -30% 폭락하든 +30% 폭등하든, 어느 기준선에서든 풀 전체 지급액은 항상 <strong>원금 × (1 + 순이자)</strong>로 일치합니다. 백투백 재헤지 상대방이 필요 없습니다.
+        </p>
+      </div>
+
+      <div style="font-size:17px;color:var(--ink-3);line-height:1.5;">
+        * 정산 공식: r_UP = r_net × (1 + clip((R − K*)/10%, −1, 1)) · 수수료는 발생 이자의 10%(저금리 시 원금 침식 방지). 원금은 만기에 돌려받는 구조이며 담보·발행 신용위험이 존재합니다.
+      </div>
+    </div>
+
+    <!-- Right: Gemini 3D Glass Treasury Vault Image -->
+    <div style="border-radius:28px;overflow:hidden;border:1.5px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,0.06);background:#FFF;">
+      <img src="../public/images/vault-3d.png" alt="토큰화 국채 원금 금고와 2갈래 이자 분배 3D" style="width:100%;height:500px;object-fit:cover;display:block;" />
+      <div style="padding:20px 28px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);">
+        <span style="font-size:18px;font-weight:700;">원금 코어는 잠그고 · 이자만 두 갈래로</span>
+        <span class="mono" style="font-size:14px;color:var(--ink-3);">3D Visual · AI-generated</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Eave V4.1 보존 수식 파이썬 검산 완료 (총지급 오차 0.000000 · 국채 3.75% × 90% = 순 3.375% 기준)</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 03 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 4: ELASTIC BASELINE IPO BAND ANALOGY ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">03 · MECHANISM — SOLVING SKEW DEADLOCK WITHOUT COMPLEXITY</div>
+    <h2 class="headline">기준선은 공모가처럼 마감 때 정해진다</h2>
+    <p class="subhead">복잡한 커밋-리빌 경매를 버리고 한국 개인이 이미 아는 <strong>공모주 희망 밴드 문법</strong>을 적용했습니다. 기준선이 먼저 움직여 반대편을 부르고, 남는 쪽은 안분 배정합니다.</p>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:28px;margin:16px 0;">
+    <!-- 2-row IPO Band vs Eave Band comparison -->
+    <div class="grid-2">
+      <div class="card-soft" style="padding:32px;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:var(--ink-3);">익숙한 기존 문법 · 공모주 청약</div>
+        <div style="font-size:28px;font-weight:800;margin-top:10px;">희망 공모가 밴드 → 마감 뒤 확정 공모가</div>
+        <div style="margin-top:28px;position:relative;height:14px;background:#E5E8EB;border-radius:999px;">
+          <div style="position:absolute;left:15%;right:15%;top:0;bottom:0;background:rgba(25,31,40,0.2);border-radius:999px;"></div>
+          <div style="position:absolute;left:62%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#4E5968;border:4px solid #FFF;box-shadow:0 2px 8px rgba(0,0,0,0.2);"></div>
+        </div>
+        <div class="mono" style="display:flex;justify-content:space-between;margin-top:12px;font-size:15px;color:var(--ink-3);">
+          <span>하단 10,000원</span>
+          <span style="font-weight:700;color:var(--ink);">확정 12,300원 · 초과 시 비례 배정</span>
+          <span>상단 14,000원</span>
+        </div>
+      </div>
+
+      <div class="card" style="padding:32px;border-color:#191F28;border-width:2px;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:var(--ok);">EAVE V4.1 · 해운대 1년 회차</div>
+        <div style="font-size:28px;font-weight:800;margin-top:10px;">기준선 밴드 +0~+4% → 마감 확정 +2.3%</div>
+        <div style="margin-top:28px;position:relative;height:14px;background:#E5E8EB;border-radius:999px;">
+          <div style="position:absolute;left:15%;right:15%;top:0;bottom:0;background:rgba(3,178,108,0.25);border-radius:999px;"></div>
+          <div style="position:absolute;left:58%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#191F28;border:4px solid #FFF;box-shadow:0 2px 8px rgba(0,0,0,0.25);"></div>
+        </div>
+        <div class="mono" style="display:flex;justify-content:space-between;margin-top:12px;font-size:15px;color:var(--ink-3);">
+          <span>최소 +0.0%</span>
+          <span style="font-weight:700;color:var(--ink);">확정 +2.3% · 남는 쪽 안분 배정</span>
+          <span>최대 +4.0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom honest table: 85:15 skew with and without Anchor Carry LP -->
+    <div class="card-soft" style="padding:28px 32px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;">
+        <div style="font-size:22px;font-weight:800;">85 : 15 강세 쏠림 시 체결률 비교 (정직한 앵커 의존성 공개)</div>
+        <span class="mono" style="font-size:15px;color:var(--ink-3);">정산 밴드 B = ±10% · 국채 3.75%</span>
+      </div>
+      <table class="clean">
+        <thead>
+          <tr>
+            <th>시나리오</th>
+            <th>확정 기준선</th>
+            <th>내림(캐리) 기대수익</th>
+            <th>개인 오름 체결률</th>
+            <th>구조적 의미</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>고정 기준선 (앵커 없음)</td>
+            <td class="mono num">+2.0% 고정</td>
+            <td class="mono num">3.38% (국채 -37bp)</td>
+            <td class="mono num" style="color:var(--up);">30.0%</td>
+            <td style="font-weight:500;color:var(--ink-2);">MacroShares형 70% 환불 데드락</td>
+          </tr>
+          <tr>
+            <td><strong>Eave 기준선 이동 + 기관 앵커 20% 유입</strong></td>
+            <td class="mono num">+4.0% (상단)</td>
+            <td class="mono num" style="color:var(--ok);">3.98% (국채 +23bp)</td>
+            <td class="mono num" style="color:var(--ink);">50.0%</td>
+            <td style="font-weight:500;color:var(--ink-2);">프리미엄에 반응하는 앵커 자금 유입</td>
+          </tr>
+          <tr>
+            <td><strong>Eave 기준선 이동 + 기관 앵커 35% 유입</strong></td>
+            <td class="mono num">+4.0% (상단)</td>
+            <td class="mono num" style="color:var(--ok);">3.98% (국채 +23bp)</td>
+            <td class="mono num" style="color:var(--ok);">65.0%</td>
+            <td style="font-weight:500;color:var(--ink-2);">만기별 기준선 연결 → 온체인 주택 선도곡선</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>* 기준선이 먼저 움직여 앵커 유인을 만들고, 그래도 남는 초과 신청분은 안분 배정·즉시 환불합니다 ("모든 국면 100% 가동"이라 과장하지 않음).</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 04 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 5: HONEST NUMBERS (SPIKO KEY FIGURES + SVG CHART) ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">04 · PAYOFF &amp; HONEST ECONOMICS</div>
+    <h2 class="headline">숫자로 보면: 기준선보다 오르면 더, 덜 오르면 덜</h2>
+    <p class="subhead">3,000만 원 1년 예치 · 확정 기준선 <strong>+2.3%</strong> · 정산 밴드 <strong>±10%</strong> 기준 만기 세전 수익 비교</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.08fr 1fr;gap:36px;align-items:stretch;margin:20px 0;">
+    <!-- Left: 4-scenario Spiko-style Key Figures table -->
+    <div class="card" style="padding:32px;display:flex;flex-direction:column;justify-content:space-between;">
+      <table class="clean">
+        <thead>
+          <tr>
+            <th>1년 뒤 해운대 집값</th>
+            <th style="color:var(--up);">▲ 오름 이자</th>
+            <th style="color:var(--down);">▼ 내림 이자</th>
+            <th>3,000만 원 (오름)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono num">-5.0% 하락</td>
+            <td class="mono num" style="color:var(--up);">연 0.91%</td>
+            <td class="mono num" style="color:var(--down);">연 5.84%</td>
+            <td class="num">3,027만 원</td>
+          </tr>
+          <tr>
+            <td class="mono num">0.0% 보합</td>
+            <td class="mono num" style="color:var(--up);">연 2.60%</td>
+            <td class="mono num" style="color:var(--down);">연 4.15%</td>
+            <td class="num">3,078만 원</td>
+          </tr>
+          <tr style="background:var(--surface-2);">
+            <td class="mono num"><strong>+5.1% 상승 (데모)</strong></td>
+            <td class="mono num" style="color:var(--up);"><strong>연 4.32%</strong></td>
+            <td class="mono num" style="color:var(--down);"><strong>연 2.43%</strong></td>
+            <td class="num"><strong>3,130만 원</strong></td>
+          </tr>
+          <tr>
+            <td class="mono num">+10.0% 급등</td>
+            <td class="mono num" style="color:var(--up);">연 5.97%</td>
+            <td class="mono num" style="color:var(--down);">연 0.78%</td>
+            <td class="num">3,179만 원</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:20px;padding:20px 22px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);font-size:18px;line-height:1.55;color:var(--ink-2);">
+        <strong style="color:var(--ink);">정직한 비용·확률 고지 (숨기지 않음)</strong><br />
+        · 기대값으로는 국채(3.75%)보다 조금 낮을 수 있음: <strong>이자의 10%가 집값 연동 비용</strong><br />
+        · 한쪽 이자가 0원이 될 확률 약 <strong>4.8%</strong> (밴드 ±10%, 변동성 6% 가정) · 같은 돈 1금융권 예금 세후 <strong>3.07% (+92.1만 원)</strong>
+      </div>
+    </div>
+
+    <!-- Right: Crisp Vector Payoff Curve -->
+    <div class="card-soft" style="padding:32px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="mono" style="font-size:14px;font-weight:700;color:var(--ink-3);">PAYOFF CURVE (K* = +2.3%, B = ±10%)</div>
+        <div style="font-size:24px;font-weight:800;margin-top:6px;">원금 바닥은 잠기고, 이자만 선형 이동</div>
+      </div>
+
+      <svg viewBox="0 0 640 320" style="width:100%;height:320px;margin:12px 0;">
+        <defs>
+          <linearGradient id="s5grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#F04452" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#F04452" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        <!-- Grid lines -->
+        <line x1="60" y1="270" x2="570" y2="270" stroke="#D1D6DB" stroke-width="1.5" />
+        <line x1="60" y1="157" x2="570" y2="157" stroke="#E5E8EB" stroke-dasharray="4 4" stroke-width="1.5" />
+        <line x1="60" y1="45" x2="570" y2="45" stroke="#E5E8EB" stroke-dasharray="4 4" stroke-width="1.5" />
+        <text x="50" y="275" text-anchor="end" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">0.00%</text>
+        <text x="50" y="162" text-anchor="end" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">3.38%</text>
+        <text x="50" y="50" text-anchor="end" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">6.75%</text>
+        <!-- Bank deposit line 3.07% -> y = 270 - (3.07/6.75)*225 = 167.7 -->
+        <line x1="60" y1="168" x2="570" y2="168" stroke="#8B95A1" stroke-dasharray="6 5" stroke-width="1.6" />
+        <rect x="574" y="155" width="64" height="24" rx="6" fill="#E5E8EB" />
+        <text x="606" y="171" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4E5968" font-family="JetBrains Mono">예금3.07%</text>
+        <!-- Baseline K*=+2.3% on x=[-10, 15]: xPos = 60 + ((2.3+10)/25)*510 = 310.9 -->
+        <line x1="311" y1="30" x2="311" y2="270" stroke="#191F28" stroke-dasharray="3 4" stroke-opacity="0.45" stroke-width="1.5" />
+        <text x="311" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#191F28" font-family="JetBrains Mono">기준선 +2.3%</text>
+        <!-- Area under UP: (-10->0), (-7.7->0 at x=106.9), (+12.3->6.75 at x=514.9), (+15->6.75 at x=570) -->
+        <path d="M 60,270 L 107,270 L 515,45 L 570,45 L 570,270 Z" fill="url(#s5grad)" />
+        <!-- DOWN line -->
+        <polyline fill="none" stroke="#3182F6" stroke-width="3.2" points="60,45 107,45 515,270 570,270" />
+        <!-- UP line -->
+        <polyline fill="none" stroke="#F04452" stroke-width="4" points="60,270 107,270 515,45 570,45" />
+        <!-- Demo point R=+5.1% -> x=60+(15.1/25)*510=368, y_up=270-(4.32/6.75)*225=126 -->
+        <circle cx="368" cy="126" r="8" fill="#F04452" stroke="#FFF" stroke-width="3" />
+        <rect x="380" y="102" width="118" height="30" rx="8" fill="#191F28" />
+        <text x="439" y="122" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFF" font-family="JetBrains Mono">+5.1% → 4.32%</text>
+        <!-- X labels -->
+        <text x="60" y="298" text-anchor="middle" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">-10%</text>
+        <text x="264" y="298" text-anchor="middle" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">0%</text>
+        <text x="366" y="298" text-anchor="middle" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">+5%</text>
+        <text x="468" y="298" text-anchor="middle" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">+10%</text>
+        <text x="570" y="298" text-anchor="middle" font-size="14" fill="#8B95A1" font-family="JetBrains Mono">+15%</text>
+      </svg>
+
+      <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;">
+        <span style="color:var(--up);">● ▲ 오름 저축 (기준선 이상 시 최대 6.75%)</span>
+        <span style="color:var(--down);">● ▼ 내림 저축 (기준선 이하 시 최대 6.75%)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>* 만기 원금 지급 구조 (기초 담보·발행사 신용위험 존재, 예금자보호 비대상, 중도상환 시 원금 손실 가능)</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 05 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 6: LIVE PRODUCT DEMO (3 ACTUAL APP SCREENSHOTS) ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">05 · LIVE PRODUCT UX — ZERO JARGON, 3 SCREENS</div>
+    <h2 class="headline">화면 셋이면 끝난다</h2>
+    <p class="subhead">지갑 연결·레버리지·행사가·커밋 용어 0개 — 실제 배포된 라이브 웹 데모(2배 해상도 실화면 캡처)</p>
+  </div>
+
+  <div class="grid-3" style="margin:24px 0;align-items:stretch;">
+    <div class="card-soft" style="padding:18px;display:flex;flex-direction:column;gap:14px;">
+      <div style="border-radius:16px;overflow:hidden;border:1.5px solid var(--line);background:#F2F4F6;height:520px;display:flex;align-items:center;justify-content:center;padding:8px;">
+        <img src="./screenshots/screen1.png" alt="화면 1 회차 고르기 실화면" style="width:100%;height:100%;object-fit:contain;border-radius:10px;" />
+      </div>
+      <div>
+        <div class="mono" style="font-size:13px;font-weight:700;color:var(--ok);">SCREEN 01 · 10초 이해</div>
+        <div style="font-size:20px;font-weight:800;margin-top:4px;">공모주 밴드식 회차 고르기</div>
+        <div style="font-size:15px;color:var(--ink-2);margin-top:2px;">동일 무게 ▲오름 / ▼내림 선택 + 5대 규칙 아코디언</div>
+      </div>
+    </div>
+
+    <div class="card-soft" style="padding:18px;display:flex;flex-direction:column;gap:14px;">
+      <div style="border-radius:16px;overflow:hidden;border:1.5px solid var(--line);background:#F2F4F6;height:520px;display:flex;align-items:center;justify-content:center;padding:8px;">
+        <img src="./screenshots/screen2.png" alt="화면 2 금액과 슬라이더 실화면" style="width:100%;height:100%;object-fit:contain;border-radius:10px;" />
+      </div>
+      <div>
+        <div class="mono" style="font-size:13px;font-weight:700;color:var(--down);">SCREEN 02 · 5초 체험</div>
+        <div style="font-size:20px;font-weight:800;margin-top:4px;">금액 · 집값 슬라이더 · 취소 토글</div>
+        <div style="font-size:15px;color:var(--ink-2);margin-top:2px;">최저·기대·최대 3숫자 동시 표기 + 예금 3.07% 비교선</div>
+      </div>
+    </div>
+
+    <div class="card-soft" style="padding:18px;display:flex;flex-direction:column;gap:14px;">
+      <div style="border-radius:16px;overflow:hidden;border:1.5px solid var(--line);background:#F2F4F6;height:520px;display:flex;align-items:center;justify-content:center;padding:8px;">
+        <img src="./screenshots/screen3.png" alt="화면 3 내 회차와 온체인 증명 실화면" style="width:100%;height:100%;object-fit:contain;border-radius:10px;" />
+      </div>
+      <div>
+        <div class="mono" style="font-size:13px;font-weight:700;color:var(--pause);">SCREEN 03 · 온체인 증명</div>
+        <div style="font-size:20px;font-weight:800;margin-top:4px;">회차 타임라인 &amp; 실패 TX 증명</div>
+        <div style="font-size:15px;color:var(--ink-2);margin-top:2px;">관측월 O(1) 일시정지 + Solana Explorer 직접 검증 링크</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>실제 Eave V4.1 Next.js 웹앱(지갑 설치 없이 접속 가능) 2배 해상도 실캡처 · 가입 벽 없음</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 06 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 7: 5 UNBREAKABLE RULES (ONDO 01-05 OVER ARCHITECTURAL EAVE) ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">06 · UNBREAKABLE PRODUCT RULES</div>
+    <h2 class="headline">깨지지 않는 규칙 다섯 개</h2>
+    <p class="subhead">마감 큰손 스나이핑, 지수 소급 수정, 오라클 시차 봇, 음수 금리 침식, 빈쪽 붕괴를 상품 규칙 5줄로 봉쇄합니다.</p>
+  </div>
+
+  <!-- Visual Architectural Eave Strip -->
+  <div style="position:relative;height:180px;border-radius:22px;overflow:hidden;margin:16px 0 24px 0;">
+    <img src="../public/images/architecture-eave.jpg" alt="콘크리트 처마 건축 디테일" style="width:100%;height:100%;object-fit:cover;object-position:center;" />
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(10,10,14,0.82) 0%, rgba(10,10,14,0.35) 100%);display:flex;align-items:center;padding:0 44px;">
+      <div style="color:#FFF;">
+        <div class="mono" style="font-size:14px;color:#03B26C;font-weight:700;">EAVE (처마) DESIGN PHILOSOPHY</div>
+        <div style="font-size:30px;font-weight:800;margin-top:6px;">예외가 생기면 사람이 개입하지 않고 규칙이 자동 집행합니다</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-5" style="margin-bottom:12px;">
+    <div class="card" style="padding:26px;">
+      <div class="mono" style="width:42px;height:42px;border-radius:50%;background:#191F28;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">01</div>
+      <div style="font-size:22px;font-weight:800;margin-top:20px;">모집 중<br />철회 금지</div>
+      <p style="font-size:16px;color:var(--ink-2);line-height:1.55;margin-top:12px;">허수 예치 후 마감 직전 철회해 기준선·배수를 조작하는 행위를 원천 차단.</p>
+    </div>
+    <div class="card" style="padding:26px;">
+      <div class="mono" style="width:42px;height:42px;border-radius:50%;background:#191F28;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">02</div>
+      <div style="font-size:22px;font-weight:800;margin-top:20px;">최초 확정치<br />불변 스냅샷</div>
+      <p style="font-size:16px;color:var(--ink-2);line-height:1.55;margin-top:12px;">반복매매 지수의 후속 소급 수정 미반영 + 이의제기 7일 경과 후 최종 정산.</p>
+    </div>
+    <div class="card" style="padding:26px;border-color:var(--pause);border-width:2px;">
+      <div class="mono" style="width:42px;height:42px;border-radius:50%;background:var(--pause);color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">03</div>
+      <div style="font-size:22px;font-weight:800;margin-top:20px;">관측월<br />O(1) 일시정지</div>
+      <p style="font-size:16px;color:var(--ink-2);line-height:1.55;margin-top:12px;">실거래 신고 선행 정보거래 봇을 막기 위해 관측월 시작 즉시 민트 전체 정지.</p>
+    </div>
+    <div class="card" style="padding:26px;">
+      <div class="mono" style="width:42px;height:42px;border-radius:50%;background:#191F28;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">04</div>
+      <div style="font-size:22px;font-weight:800;margin-top:20px;">이자 바닥 0%<br />수수료 10%</div>
+      <p style="font-size:16px;color:var(--ink-2);line-height:1.55;margin-top:12px;">고정 bp 대신 발생 이자의 10%만 수취해 저금리 국면 원금 침식을 차단.</p>
+    </div>
+    <div class="card" style="padding:26px;">
+      <div class="mono" style="width:42px;height:42px;border-radius:50%;background:#191F28;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">05</div>
+      <div style="font-size:22px;font-weight:800;margin-top:20px;">최소 규모<br />미달 시 취소</div>
+      <p style="font-size:16px;color:var(--ink-2);line-height:1.55;margin-top:12px;">한쪽이 0원이 되는 100:0 보존 붕괴를 막고 미달 시 전액 자동 환불.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Photo: Architectural Concrete Cantilever (Unsplash, Ricardo Gomez Angel · symbolic visual)</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 07 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 8: DARK SOLANA TECH PROOF (3D PAUSE + DEVNET PROOFS) ==================== -->
+<section class="slide dark">
+  <div>
+    <div class="eyebrow" style="color:#03B26C;">07 · WHY SOLANA — STATE-LEVEL COMPLIANCE &amp; O(1) ATOMIC PAUSE</div>
+    <h2 class="headline">규칙은 솔라나가 지킨다</h2>
+    <p class="subhead">Spiko(Amundi)도 Solana Token-2022에서 쓰는 동일한 두 확장을 데브넷에 구현해 <strong>의도된 실패 TX 2건</strong>으로 증명했습니다.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:36px;align-items:stretch;margin:20px 0;">
+    <!-- Left: 3 core Solana primitives -->
+    <div style="display:flex;flex-direction:column;gap:18px;justify-content:space-between;">
+      <div class="dark-card" style="padding:26px 28px;">
+        <div class="mono" style="font-size:17px;font-weight:700;color:#03B26C;">01 · DefaultAccountState::Frozen</div>
+        <div style="font-size:22px;font-weight:700;margin-top:8px;">신규 계정 기본 동결 → KYC 지갑만 해동</div>
+        <p style="font-size:16px;color:var(--dark-ink-2);margin-top:8px;line-height:1.5;">
+          비미국·비한국 KYC 미통과 지갑으로 토큰 발행·전송 시 체인 레벨에서 즉시 거부(<span class="mono" style="color:#F04452;">0x11 Account is frozen</span>).
+        </p>
+      </div>
+
+      <div class="dark-card" style="padding:26px 28px;border-color:rgba(254,152,0,0.45);">
+        <div class="mono" style="font-size:17px;font-weight:700;color:#FE9800;">02 · PausableConfig (O(1) · ~1,683 CU)</div>
+        <div style="font-size:22px;font-weight:700;margin-top:8px;">단일 명령으로 민트 전체 전송 일시정지</div>
+        <p style="font-size:16px;color:var(--dark-ink-2);margin-top:8px;line-height:1.5;">
+          계정마다 동결하는 O(N) 경합 제거. 관측월 전송 차단(<span class="mono" style="color:#FE9800;">0x43 Paused</span>) 후 지수 확정 시 <strong>Resume → 소각·정산</strong>.
+        </p>
+      </div>
+
+      <div class="dark-card" style="padding:26px 28px;">
+        <div class="mono" style="font-size:17px;font-weight:700;color:#3182F6;">03 · Onchain Memo &amp; Forward Curve Log</div>
+        <div style="font-size:22px;font-weight:700;margin-top:8px;">마감 기준선(K*) · 지수 · 정산 내역 공개 기록</div>
+        <p style="font-size:16px;color:var(--dark-ink-2);margin-top:8px;line-height:1.5;">
+          입력 SHA-256 해시와 보존 정산(UP 31,296 + DOWN 30,729 + 수수료 225 = 62,250)을 누구나 검증.
+        </p>
+      </div>
+    </div>
+
+    <!-- Right: Gemini 3D Solana Atomic Pause + Live Devnet Proof Summary -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div style="border-radius:24px;overflow:hidden;border:1.5px solid var(--dark-line);height:310px;position:relative;">
+        <img src="../public/images/solana-pause-3d.png" alt="Solana O(1) Atomic Pause 3D" style="width:100%;height:100%;object-fit:cover;" />
+        <div style="position:absolute;bottom:16px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;">
+          <span class="mono" style="padding:6px 12px;border-radius:8px;background:rgba(10,10,14,0.8);font-size:13px;color:#FE9800;font-weight:700;">Token-2022 PausableConfig · 1,683 CU</span>
+          <span class="mono" style="font-size:12px;color:rgba(255,255,255,0.65);">3D Visual · AI-generated</span>
+        </div>
+      </div>
+
+      <div class="dark-card" style="padding:24px 28px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+        <div class="mono" style="font-size:14px;color:rgba(255,255,255,0.55);font-weight:700;">DEVNET 9-STEP VERIFICATION LOG (@solana/spl-token 0.4.15)</div>
+        <div id="slide8-proof-rows" style="display:flex;flex-direction:column;gap:10px;margin:14px 0;font-family:var(--mono);font-size:14px;">
+          <div style="display:flex;justify-content:space-between;background:rgba(255,255,255,0.05);padding:10px 14px;border-radius:10px;">
+            <span>Step 3 · 비KYC 지갑 발행 차단 증명</span>
+            <span style="color:#F04452;font-weight:700;">FAIL 0x11 Account is frozen</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;background:rgba(255,255,255,0.05);padding:10px 14px;border-radius:10px;">
+            <span>Step 7 · 관측월 O(1) 일시정지 전송 차단</span>
+            <span style="color:#FE9800;font-weight:700;">FAIL 0x43 Paused on this mint</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;background:rgba(255,255,255,0.05);padding:10px 14px;border-radius:10px;">
+            <span>Step 9 · Resume → 소각 → 보존 오차 0 정산</span>
+            <span style="color:#03B26C;font-weight:700;">CONFIRMED (DIFF = 0)</span>
+          </div>
+        </div>
+        <div style="font-size:13.5px;color:rgba(255,255,255,0.55);">
+          * 데모는 운영자 서명 네이티브 Token-2022 검증(커스텀 프로그램 없음). 메인넷 전 감사받은 Anchor 볼트 + Squads 멀티시그로 교체.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>출처: Spiko Tech Blog "Solana Integration" (2026-07-10, tech.spiko.io) · Solana Token-2022 Pausable Spec · PermissionedBurn 미사용</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 08 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 9: REGULATORY MAP & KOREAN B2B PATH ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">08 · COMPLIANCE &amp; DUAL-RAIL BOUNDARY</div>
+    <h2 class="headline">어디서 되고, 어디서 안 하는지</h2>
+    <p class="subhead">규제를 우회하지 않고 관할을 물리적으로 분리합니다. 한국은 증권사 DLB, 해외는 비미국·비한국 KYC 전용입니다.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:32px;align-items:stretch;margin:20px 0;">
+    <div style="display:flex;flex-direction:column;gap:22px;">
+      <div class="grid-2" style="gap:22px;">
+        <div class="card" style="padding:28px;">
+          <span class="pill pill-ok">글로벌 솔라나 레일</span>
+          <div style="font-size:24px;font-weight:800;margin-top:14px;">비미국·비한국 KYC 전용</div>
+          <ul style="margin-top:14px;padding-left:20px;font-size:17px;line-height:1.7;color:var(--ink-2);">
+            <li>미국인(CFTC CEA §2(e)·SEC '40 Act)·한국 거주자 차단</li>
+            <li>Token-2022 기본 동결로 KYC 허용목록만 보유 가능</li>
+            <li>담보: 토큰화 국채 (발행사 허용·적격 요건 충족 시)</li>
+            <li>상용 메인넷은 해외 SPV 설립·현지 법률 검토 후 출시</li>
+          </ul>
+        </div>
+
+        <div class="card" style="padding:28px;">
+          <span class="pill pill-dn">한국 B2B 경로 (2027~ 협의 대상)</span>
+          <div style="font-size:24px;font-weight:800;margin-top:14px;">DB증권 원금지급형 DLB</div>
+          <ul style="margin-top:14px;padding-left:20px;font-size:17px;line-height:1.7;color:var(--ink-2);">
+            <li>한국에는 퍼블릭 블록체인 미사용 (전자증권법 준수)</li>
+            <li>자본시장법 제10조②: 인가 증권사 발행 시 도박죄 배제</li>
+            <li>Eave는 DB증권 앱 안 화이트라벨 SW·기준선 데이터 공급</li>
+            <li>솔라나에서 형성된 기준선(K*)을 DLB 조건 산정 근거로 활용</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Do NOT do box -->
+      <div style="border-radius:20px;border:2px solid rgba(240,68,82,0.3);background:rgba(240,68,82,0.04);padding:24px 30px;">
+        <div style="font-size:18px;font-weight:800;color:var(--up);margin-bottom:12px;">✕ Eave가 하지 않는 것 목록 (규제·불완전판매 원천 차단)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 28px;font-size:17px;font-weight:600;color:var(--ink-2);">
+          <div>· 한국인·미국인 대상 솔라나 풀 직접 개방</div>
+          <div>· “원금 100% 보장 · 손실 0원” 과장 광고</div>
+          <div>· 느린 지수 위 연속 AMM DEX 개설</div>
+          <div>· 한국 독자 앱에서 미등록 청약 중개</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Busan Finance Dusk Image -->
+    <div style="position:relative;border-radius:24px;overflow:hidden;border:1.5px solid var(--line);">
+      <img src="../public/images/busan-finance.jpg" alt="부산 금융·주거 스카이라인" style="width:100%;height:100%;object-fit:cover;" />
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg, transparent 40%, rgba(10,10,14,0.92) 100%);display:flex;flex-direction:column;justify-content:flex-end;padding:30px;color:#FFF;">
+        <div class="mono" style="font-size:13px;color:#03B26C;font-weight:700;">BUSAN × TRADFI BRIDGE</div>
+        <div style="font-size:24px;font-weight:800;margin-top:8px;line-height:1.35;">“한국 상품은 증권사 DLB로, 솔라나는 기준선·해외 레일로”</div>
+        <p style="font-size:15px;color:rgba(255,255,255,0.75);margin-top:8px;">* DB증권은 파트너가 아닌 2027년 이후 B2B 협의 대상입니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>법령 근거: 자본시장법 제6조⑤·제10조②·제55조 · 금소법 제22조(2021.9.7 금융위 유권해석) · 개정 전자증권법(2027.2.4 시행) · 미국 CEA §2(e)</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 09 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 10: COMPETITIVE LANDSCAPE (PARCL 6-CARD GRID) ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">09 · COMPETITIVE LANDSCAPE</div>
+    <h2 class="headline">비슷해 보이지만 다른 것들</h2>
+    <p class="subhead">“우리는 헤지라고 하지 않습니다. <strong>청산 없이 이자만 거는 저축</strong>입니다.”</p>
+  </div>
+
+  <div class="grid-3" style="margin:24px 0;gap:24px;">
+    <div class="card-soft" style="padding:28px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:24px;font-weight:800;">Parcl</span>
+        <span class="pill pill-up">TVL -99.99%</span>
+      </div>
+      <div class="mono" style="font-size:13px;color:var(--ink-3);margin-top:8px;">SOLANA HOUSING PERPS</div>
+      <p style="font-size:17px;color:var(--ink-2);line-height:1.55;margin-top:14px;">
+        10배 레버리지·청산·시간당 펀딩비 구조. <strong>Eave는 원금 청산과 펀딩비가 0원</strong>인 만기형 이자 풀입니다.
+      </p>
+    </div>
+
+    <div class="card-soft" style="padding:28px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:24px;font-weight:800;">Kalshi Housing</span>
+        <span class="pill pill-muted">운영 중 · 이진</span>
+      </div>
+      <div class="mono" style="font-size:13px;color:var(--ink-3);margin-top:8px;">PREDICTION MARKET ($0 / $1)</div>
+      <p style="font-size:17px;color:var(--ink-2);line-height:1.55;margin-top:14px;">
+        틀리면 원금 전액 손실($0) + 도시당 $6K~$18K. <strong>Eave는 원금 보존 + ±10% 연속 선형 배분</strong>입니다.
+      </p>
+    </div>
+
+    <div class="card-soft" style="padding:28px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:24px;font-weight:800;">CME Case-Shiller</span>
+        <span class="pill pill-muted">초저유동성</span>
+      </div>
+      <div class="mono" style="font-size:13px;color:var(--ink-3);margin-top:8px;">TRADFI FUTURES ($80K+/CONTRACT)</div>
+      <p style="font-size:17px;color:var(--ink-2);line-height:1.55;margin-top:14px;">
+        계약당 $8만+, 미결제 수십 계약, 아시아 지수 0개. <strong>Eave는 소액·비례 배정·아시아 도시</strong>를 커버합니다.
+      </p>
+    </div>
+
+    <div class="card-soft" style="padding:28px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:24px;font-weight:800;">MacroShares</span>
+        <span class="pill pill-up">2009 청산</span>
+      </div>
+      <div class="mono" style="font-size:13px;color:var(--ink-3);margin-top:8px;">FIXED 1:1 PAIRED ETP</div>
+      <p style="font-size:17px;color:var(--ink-2);line-height:1.55;margin-top:14px;">
+        고정 기준선·고정 비율로 한쪽 쏠림을 못 견디고 6개월 만에 청산. <strong>Eave는 기준선(K*)이 먼저 움직입니다.</strong>
+      </p>
+    </div>
+
+    <div class="card" style="padding:28px;border-color:var(--ok);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:24px;font-weight:800;">Index Industries (USHP)</span>
+        <span class="pill pill-ok">지수 공급 후보</span>
+      </div>
+      <div class="mono" style="font-size:13px;color:var(--ink-3);margin-top:8px;">2027 SOLANA DAILY INDEX ($50M SEED)</div>
+      <p style="font-size:17px;color:var(--ink-2);line-height:1.55;margin-top:14px;">
+        단순 상승 추종(Long-only) 일간 지수. 경쟁이 아니라 <strong>향후 Eave의 일간 오라클 공급 후보</strong>로 공생합니다.
+      </p>
+    </div>
+
+    <div class="card" style="padding:28px;border-color:var(--down);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:24px;font-weight:800;">Exponent Finance</span>
+        <span class="pill pill-dn">나중 단계</span>
+      </div>
+      <div class="mono" style="font-size:13px;color:var(--ink-3);margin-top:8px;">SOLANA PT / YT YIELD STRIPPING</div>
+      <p style="font-size:17px;color:var(--ink-2);line-height:1.55;margin-top:14px;">
+        느린 월간 지수 위 YT는 봇 역선택으로 불가. <strong>일간 지수 연동 이후 단계에서만 이자 분리를 검토</strong>합니다.
+      </p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>* 한국 저축 비교: 청년주택드림청약통장(연 4.5%)은 월 납입 한도가 있어 목돈 일시 예치 불가 → Eave는 청약통장에 다 못 넣는 목돈의 대안</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 10 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 11: HONEST BUSINESS MODEL ==================== -->
+<section class="slide">
+  <div>
+    <div class="eyebrow">10 · HONEST BUSINESS MODEL</div>
+    <h2 class="headline">돈은 이자의 10%와 라이선스에서 번다</h2>
+    <p class="subhead">과장된 5중 수익 스택을 버리고, 실제로 근거 있는 <strong>두 가지 수익원</strong>만 보수적으로 계산했습니다.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;margin:24px 0;align-items:stretch;">
+    <!-- Left 2 big honest KPI numbers -->
+    <div style="display:flex;flex-direction:column;gap:24px;">
+      <div class="card" style="padding:36px;flex:1;display:flex;flex-direction:column;justify-content:center;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:var(--ink-3);">STAGE 1 · TVL $100M (~1,350억 원)</div>
+        <div class="num" style="font-size:84px;font-weight:800;letter-spacing:-0.03em;margin-top:8px;color:var(--ink);">$0.40 ~ $0.55M</div>
+        <div style="font-size:20px;color:var(--ink-2);margin-top:8px;">연간 매출 (약 5.5억 ~ 7.5억 원) · 풀 이자 10% + B2B 1곳</div>
+      </div>
+
+      <div class="card-soft" style="padding:36px;flex:1;display:flex;flex-direction:column;justify-content:center;border-color:#191F28;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:var(--ok);">STAGE 2 · TVL $1B (~1.35조 원)</div>
+        <div class="num" style="font-size:84px;font-weight:800;letter-spacing:-0.03em;margin-top:8px;color:var(--ink);">$4.0 ~ $4.9M</div>
+        <div style="font-size:20px;color:var(--ink-2);margin-top:8px;">연간 매출 (약 55억 ~ 66억 원) · 풀 이자 10% + B2B 4곳</div>
+      </div>
+    </div>
+
+    <!-- Right: 2-stream visual breakdown + honest GTM reality -->
+    <div class="card-soft" style="padding:36px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="mono" style="font-size:15px;font-weight:700;color:var(--ink-3);">REVENUE COMPOSITION</div>
+        <div style="margin-top:24px;display:flex;flex-direction:column;gap:22px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:800;">
+              <span>1. 솔라나 풀 수수료 (발생 이자의 10%)</span>
+              <span class="mono">~37.5 bps</span>
+            </div>
+            <div style="height:14px;background:#E5E8EB;border-radius:999px;margin-top:10px;overflow:hidden;">
+              <div style="width:76%;height:100%;background:#191F28;border-radius:999px;"></div>
+            </div>
+            <p style="font-size:16px;color:var(--ink-2);margin-top:8px;">국채 수익률 3.75% 기준 37.5bp. 저금리 시에도 원금을 절대 깎지 않는 비례 과금.</p>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:800;">
+              <span>2. 증권사 기준선·화면 B2B 라이선스</span>
+              <span class="mono">$50K/yr + 5 bps</span>
+            </div>
+            <div style="height:14px;background:#E5E8EB;border-radius:999px;margin-top:10px;overflow:hidden;">
+              <div style="width:24%;height:100%;background:#3182F6;border-radius:999px;"></div>
+            </div>
+            <p style="font-size:16px;color:var(--ink-2);margin-top:8px;">DB증권 등 증권사 특판 DLB 채널(회당 100~300억 규모)에 기준선 엔진과 화이트라벨 UI 공급.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:20px 24px;border-radius:16px;background:#FFF;border:1.5px solid var(--line);font-size:17px;line-height:1.55;color:var(--ink-2);">
+        <strong style="color:var(--ink);">가장 중요한 첫 사업 과제 (솔직한 실행 병목)</strong><br />
+        개인 B2C 마케팅으로 1,000억을 모으지 않습니다. <strong>첫 회차 전 캐리 프리미엄에 반응하는 기관 앵커 LP 1곳 확보</strong> + 증권사 특판 채널 제휴가 초기 TVL 부트스트래핑의 핵심입니다.
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>* 보수적 시나리오 모델 가정: 국채 금리 연 3.75%, 프로토콜 수수료 이자의 10%, 증권사 B2B 라이선스(고정+5bp). 검증된 실제 매출이 아님.</span>
+    <span class="footer-right">EAVE · BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 02 · 11 / 12</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 12: DARK ROADMAP & THE ASK ==================== -->
+<section class="slide dark fullbleed">
+  <img src="../public/images/busan-finance.jpg" alt="부산 금융 스카이라인" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.28;" />
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(10,10,14,0.78) 0%, rgba(10,10,14,0.95) 100%);"></div>
+
+  <div style="position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:76px 96px 56px 96px;">
+    <div>
+      <div class="eyebrow" style="color:#03B26C;">11 · ROADMAP &amp; THE ASK</div>
+      <h2 class="headline">다음 단계와 부탁</h2>
+      <p class="subhead">청산 없는 만기형 기준선 저축으로 시작해, 온체인 주택 선도곡선과 기관용 시장으로 확장합니다.</p>
+    </div>
+
+    <!-- 3 Milestone Stages -->
+    <div class="grid-3" style="margin:24px 0;">
+      <div class="dark-card" style="padding:30px;border-color:#03B26C;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:#03B26C;">STAGE 01 · 12/15 데모데이</div>
+        <div style="font-size:24px;font-weight:800;margin-top:12px;">라이브 검증 &amp; 첫 수요 확인</div>
+        <p style="font-size:17px;color:var(--dark-ink-2);line-height:1.55;margin-top:12px;">
+          라이브 데모 웹에서 해운대 1회차 사전 대기 신청(판매 아님 고지) 수집 · Devnet 9단계 실전 TX 시연.
+        </p>
+      </div>
+
+      <div class="dark-card" style="padding:30px;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:#3182F6;">STAGE 02 · 메인넷 파일럿</div>
+        <div style="font-size:24px;font-weight:800;margin-top:12px;">앵커 1곳 + 감사 Anchor 볼트</div>
+        <p style="font-size:17px;color:var(--dark-ink-2);line-height:1.55;margin-top:12px;">
+          해외 SPV·법률 검토 완료 후 캐리 앵커 LP 1곳과 첫 회차 출시 · 일간 지수(USHP 등) 연동 시 이자 분리 검토.
+        </p>
+      </div>
+
+      <div class="dark-card" style="padding:30px;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:#FE9800;">STAGE 03 · 선도곡선 → 기관</div>
+        <div style="font-size:24px;font-weight:800;margin-top:12px;">한국 DB증권 DLB &amp; 기관 퍼프</div>
+        <p style="font-size:17px;color:var(--dark-ink-2);line-height:1.55;margin-top:12px;">
+          2027.2 STO 시행 이후 DB증권과 해운대 DLB 파일럿 협의 · 만기별 선도곡선 위에 기관용 무기한 시장 구축.
+        </p>
+      </div>
+    </div>
+
+    <!-- The Ask + Links Box -->
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center;border-radius:24px;border:1.5px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.07);padding:32px 38px;">
+      <div>
+        <div class="mono" style="font-size:14px;font-weight:700;color:#03B26C;">THE ASK</div>
+        <div style="font-size:30px;font-weight:800;margin-top:8px;">첫 회차 캐리 앵커 1곳 &amp; DB증권 실무 파일럿 논의</div>
+        <p style="font-size:18px;color:var(--dark-ink-2);margin-top:8px;">
+          “원금은 국채에 두고, 이자만 기준선에 거는 첫 번째 주거 금융 인프라를 부산에서 시작합니다.”
+        </p>
+      </div>
+      <div class="mono" style="display:flex;flex-direction:column;gap:10px;font-size:16px;">
+        <div style="padding:12px 16px;border-radius:12px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);">
+          <span style="color:rgba(255,255,255,0.5);">LIVE DEMO ·</span> <span id="slide12-live-url" style="color:#FFF;font-weight:700;">https://eave-protocol.vercel.app</span>
+        </div>
+        <div style="padding:12px 16px;border-radius:12px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);">
+          <span style="color:rgba(255,255,255,0.5);">GITHUB ·</span> <span id="slide12-github-url" style="color:#FFF;font-weight:700;">https://github.com/ezboom1111/eave-protocol</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Eave Protocol V4.1 · Busan Blockchain Hackathon 2026 (Track 02 Solana Venture) · Contact: ezboom1111@gmail.com</span>
+      <span class="footer-right">THANK YOU · 12 / 12</span>
+    </div>
+  </div>
+  <div class="busan-bar"></div>
+</section>
+
+</body>
+</html>
