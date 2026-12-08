@@ -1,7 +1,9 @@
-import React from "react";
-import proofsData from "@/lib/devnet-proofs.json";
-import { EaveInteractiveApp, DevnetProofs } from "@/components/EaveInteractiveApp";
+import EaveWorkspaceApp from "@/components/EaveWorkspaceApp";
+import { getServerCohortState } from "@/lib/cohort-engine";
+
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
-  return <EaveInteractiveApp proofs={proofsData as DevnetProofs} />;
+  const initialState = getServerCohortState();
+  return <EaveWorkspaceApp initialState={initialState} />;
 }

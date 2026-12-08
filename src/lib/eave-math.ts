@@ -13,7 +13,7 @@ export interface PoolConfig {
   bankAfterTaxRate: number; // 3.07%
 }
 
-export const HAEUNDAE_COHORT: PoolConfig = {
+export const HAEUNDAE_COHORT = {
   cityName: "부산 해운대구 아파트",
   cohortId: "HAEUNDAE-2027-Q1",
   grossTreasuryRate: 3.75,
@@ -24,6 +24,13 @@ export const HAEUNDAE_COHORT: PoolConfig = {
   kMax: 4.0,
   kExpected: 2.0,
   bankAfterTaxRate: 3.07,
+  // Workspace engine aliases
+  grossYieldPct: 3.75,
+  feeShareOfYield: 0.1,
+  netYieldPct: 3.375,
+  settlementBandPct: 10.0,
+  bandMinPct: 0.0,
+  bandMaxPct: 4.0,
 };
 
 export function clip(val: number, min: number, max: number): number {
@@ -151,4 +158,37 @@ export function calcExpectedStats(
     probZero,
     probMax,
   };
+}
+
+export function computePayoff(houseReturnPct: number, clearingKPct: number) {
+  return {
+    upRatePct: calcMaturityRate("up", houseReturnPct, clearingKPct),
+    downRatePct: calcMaturityRate("down", houseReturnPct, clearingKPct),
+  };
+}
+
+export function estimateExpectedYieldAndZeroProb(
+  clearingKPct: number,
+  side: "UP" | "DOWN"
+) {
+  const s = calcExpectedStats(side === "UP" ? "up" : "down", clearingKPct);
+  return {
+    expectedYieldPct: s.expectedRate,
+    zeroProbPct: s.probZero,
+    maxProbPct: s.probMax,
+  };
+}
+
+export function bankDepositAfterTaxPct(): number {
+  return HAEUNDAE_COHORT.bankAfterTaxRate;
+}
+
+export function formatKrwMan(man: number): string {
+  const rounded = Math.round(man);
+  if (Math.abs(rounded) >= 10000) {
+    const eok = Math.floor(rounded / 10000);
+    const rem = rounded % 10000;
+    return rem === 0 ? `${eok}억 원` : `${eok}억 ${rem.toLocaleString()}만 원`;
+  }
+  return `${rounded.toLocaleString()}만 원`;
 }
