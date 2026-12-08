@@ -3,5 +3,7 @@ node_modules
 out
 .env*
 .devnet-wallets.json
+.edge-pdf-tmp/
+deck/_ppt_build/
 .vercel
 *.log
