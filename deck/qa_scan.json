@@ -1,0 +1,113 @@
+{
+ "pptx": "C:\\dev\\eave\\deck\\Eave_V4.1_프로젝트_소개서_12장.pptx",
+ "parts_scanned": 87,
+ "slides": 12,
+ "notes": 12,
+ "forbidden_hits": [],
+ "dash_hits": [],
+ "humanizer_hits": [],
+ "connective_commas": [
+  [
+   "S10",
+   "22 8단계로 검증했고, p"
+  ],
+  [
+   "N09",
+   "이후에 협의할 대상이고, 아"
+  ]
+ ],
+ "notes_rhythm": {
+  "N01": {
+   "sentences": 4,
+   "colloquial": 1,
+   "share": 0.25,
+   "max_formal_run": 2,
+   "chars": 178
+  },
+  "N02": {
+   "sentences": 6,
+   "colloquial": 2,
+   "share": 0.33,
+   "max_formal_run": 3,
+   "chars": 202
+  },
+  "N03": {
+   "sentences": 6,
+   "colloquial": 2,
+   "share": 0.33,
+   "max_formal_run": 3,
+   "chars": 246
+  },
+  "N04": {
+   "sentences": 6,
+   "colloquial": 2,
+   "share": 0.33,
+   "max_formal_run": 2,
+   "chars": 205
+  },
+  "N05": {
+   "sentences": 6,
+   "colloquial": 2,
+   "share": 0.33,
+   "max_formal_run": 2,
+   "chars": 215
+  },
+  "N06": {
+   "sentences": 8,
+   "colloquial": 3,
+   "share": 0.38,
+   "max_formal_run": 2,
+   "chars": 234
+  },
+  "N07": {
+   "sentences": 6,
+   "colloquial": 2,
+   "share": 0.33,
+   "max_formal_run": 3,
+   "chars": 227
+  },
+  "N08": {
+   "sentences": 6,
+   "colloquial": 2,
+   "share": 0.33,
+   "max_formal_run": 2,
+   "chars": 203
+  },
+  "N09": {
+   "sentences": 6,
+   "colloquial": 2,
+   "share": 0.33,
+   "max_formal_run": 2,
+   "chars": 209
+  },
+  "N10": {
+   "sentences": 7,
+   "colloquial": 2,
+   "share": 0.29,
+   "max_formal_run": 2,
+   "chars": 268
+  },
+  "N11": {
+   "sentences": 7,
+   "colloquial": 2,
+   "share": 0.29,
+   "max_formal_run": 3,
+   "chars": 227
+  },
+  "N12": {
+   "sentences": 8,
+   "colloquial": 2,
+   "share": 0.25,
+   "max_formal_run": 3,
+   "chars": 223
+  }
+ },
+ "shapes": {
+  "ovals": 0,
+  "rounded_rects": 2,
+  "pictures": 13,
+  "small_colored_dots": 0
+ },
+ "traffic_light_text": [],
+ "grey_9CA3AF": 0
+}

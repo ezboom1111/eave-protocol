@@ -5,6 +5,7 @@ out
 .devnet-wallets.json
 .edge-pdf-tmp/
 deck/_ppt_build/
+deck/_ppt_build_v5/
 tsconfig.tsbuildinfo
 .vercel
 *.log
