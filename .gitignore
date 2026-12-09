@@ -6,6 +6,7 @@ out
 .edge-pdf-tmp/
 deck/_ppt_build/
 deck/_ppt_build_v5/
+programs/**/target/
 tsconfig.tsbuildinfo
 .vercel
 *.log
