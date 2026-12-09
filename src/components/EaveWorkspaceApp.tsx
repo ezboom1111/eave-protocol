@@ -182,6 +182,42 @@ export default function EaveWorkspaceApp({
   // Lifecycle Oracle Input State
   const [oracleInputPct, setOracleInputPct] = useState<number>(5.1);
 
+  const STORAGE_KEY = "eave_v42_market_cache_v1";
+
+  const persistStateLocal = useCallback((next: CohortState) => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const map = raw ? (JSON.parse(raw) as Record<string, CohortState>) : {};
+      map[next.marketId] = next;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
+
+  const clearStateLocal = useCallback((marketId: string) => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const map = JSON.parse(raw) as Record<string, CohortState>;
+      delete map[marketId];
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const readStateLocal = useCallback((marketId: string): CohortState | null => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const map = JSON.parse(raw) as Record<string, CohortState>;
+      return map[marketId] ?? null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const showToast = useCallback((type: "ok" | "warn" | "err", text: string) => {
     setToast({ type, text });
   }, []);
@@ -208,7 +244,14 @@ export default function EaveWorkspaceApp({
           cache: "no-store",
         });
         if (res.ok) {
-          const nextState = (await res.json()) as CohortState;
+          const serverState = (await res.json()) as CohortState;
+          const cached = readStateLocal(serverState.marketId);
+          const nextState =
+            cached &&
+            (cached.orders.length > serverState.orders.length ||
+              cached.phase !== "OPEN" && serverState.phase === "OPEN")
+              ? cached
+              : serverState;
           setSelectedMarketId(nextState.marketId);
           setState(nextState);
           const defaultLim =
@@ -244,6 +287,14 @@ export default function EaveWorkspaceApp({
   }, []);
 
   useEffect(() => {
+    const cached = readStateLocal(initialState.marketId);
+    if (
+      cached &&
+      (cached.orders.length > initialState.orders.length ||
+        (cached.phase !== "OPEN" && initialState.phase === "OPEN"))
+    ) {
+      setState(cached);
+    }
     fetchLiveDevnet();
     fetch("/api/waitlist")
       .then((r) => r.json())
@@ -251,7 +302,7 @@ export default function EaveWorkspaceApp({
         if (typeof d?.count === "number") setWaitlistCount(d.count);
       })
       .catch(() => {});
-  }, [fetchLiveDevnet]);
+  }, [fetchLiveDevnet, initialState.marketId, initialState.orders.length, initialState.phase, readStateLocal]);
 
   const handleApplyPersona = async (rec: PersonaRecommendation) => {
     setWizardOpen(false);
@@ -293,12 +344,14 @@ export default function EaveWorkspaceApp({
         showToast("err", data.error || "주문 등록에 실패했습니다.");
       } else if (data.blocked) {
         setState(data.state);
+        persistStateLocal(data.state);
         showToast(
           "err",
           `[${data.errorCode}] 비KYC 지갑은 DefaultAccountState::Frozen 규칙으로 즉시 차단되었습니다.`
         );
       } else {
         setState(data.state);
+        persistStateLocal(data.state);
         refreshMarkets();
         showToast(
           "ok",
@@ -337,6 +390,7 @@ export default function EaveWorkspaceApp({
       const data = await res.json();
       if (res.ok && data.state) {
         setState(data.state);
+        persistStateLocal(data.state);
         refreshMarkets();
         showToast(
           "ok",
@@ -366,6 +420,7 @@ export default function EaveWorkspaceApp({
       const data = await res.json();
       if (res.ok && data.state) {
         setState(data.state);
+        persistStateLocal(data.state);
         refreshMarkets();
         if (action === "SIMULATE_TRANSFER" && data.attempt) {
           showToast(
@@ -373,6 +428,7 @@ export default function EaveWorkspaceApp({
             `[${data.attempt.errorCode}] ${data.attempt.message}`
           );
         } else if (action === "RESET") {
+          clearStateLocal(selectedMarketId);
           showToast("ok", `[${data.state.shortLabel}] 오더북과 상태 머신을 초기화했습니다.`);
         } else if (action === "CLEAR") {
           showToast(
@@ -1846,10 +1902,12 @@ export default function EaveWorkspaceApp({
                         </div>
                       </div>
                       <div>
-                        <div className="text-[#8B95A1]">Operator Balance</div>
+                        <div className="text-[#8B95A1]">Verification Mode</div>
                         <div className="mt-0.5 font-bold text-[#03B26C]">
-                          {devnet?.operatorSol !== null && devnet?.operatorSol !== undefined
-                            ? `${devnet.operatorSol} SOL`
+                          {devnet?.operatorSol && devnet.operatorSol > 0
+                            ? `Live (${devnet.operatorSol} SOL)`
+                            : devnet?.rpcOnline
+                            ? "RPC Live · 8-Step Script"
                             : "조회 중..."}
                         </div>
                       </div>
