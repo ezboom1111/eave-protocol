@@ -10,16 +10,16 @@ interface PayoffChartProps {
 }
 
 export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) {
-  const W = 620;
-  const H = 210;
-  const padL = 48;
-  const padR = 72;
-  const padT = 22;
+  const W = 640;
+  const H = 235;
+  const padL = 50;
+  const padR = 76;
+  const padT = 26;
   const padB = 30;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  const xMin = -10;
+  const xMin = -14;
   const xMax = 15;
   const yMin = 0;
   const yMax = 7.4;
@@ -27,8 +27,10 @@ export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) 
   const sx = (x: number) => padL + ((x - xMin) / (xMax - xMin)) * plotW;
   const sy = (y: number) => padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
 
-  const activeColor = side === "up" ? "#F04452" : "#3182F6";
-  const otherColor = side === "up" ? "#3182F6" : "#F04452";
+  const activeColor = side === "up" ? "#10E5A0" : "#5B9BFF";
+  const activeText = side === "up" ? "#70FFC0" : "#AAC7FF";
+  const otherColor = side === "up" ? "#5B9BFF" : "#10E5A0";
+  const gradId = side === "up" ? "eavePayoffGradUp" : "eavePayoffGradDown";
 
   const activePts: string[] = [];
   const otherPts: string[] = [];
@@ -44,42 +46,50 @@ export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) 
 
   const areaPath = `M ${sx(xMin).toFixed(1)},${sy(0).toFixed(1)} L ${areaPts.join(" L ")} L ${sx(xMax).toFixed(1)},${sy(0).toFixed(1)} Z`;
 
-  const curX = sx(houseReturn);
-  const curY = sy(calcMaturityRate(side, houseReturn, clearingK));
+  const clampedX = Math.max(xMin, Math.min(xMax, houseReturn));
   const curRate = calcMaturityRate(side, houseReturn, clearingK);
+  const curX = sx(clampedX);
+  const curY = sy(curRate);
   const kX = sx(clearingK);
   const bankY = sy(HAEUNDAE_COHORT.bankAfterTaxRate);
 
   const gridYs = [0, 3.375, 6.75];
-  const gridXs = [-10, -5, 0, 5, 10, 15];
+  const gridXs = [-14, -5, 0, 5, 10, 15];
 
   return (
-    <div className="w-full rounded-[16px] border border-[#E5E8EB] bg-white p-4">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8B95A1]">
-          MATURITY YIELD CURVE · B = ±10%
+    <div className="w-full">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12.5px] font-medium text-[#94A3B8]">
+          만기 수익 구조 (Payoff Curve · 정산 밴드 ±10%p)
         </span>
-        <div className="flex items-center gap-3 text-[11px] font-medium text-[#4E5968]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: activeColor }} />
+        <div className="flex items-center gap-3 text-[11.5px] font-medium">
+          <span className="inline-flex items-center gap-1.5" style={{ color: activeText }}>
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: activeColor }} />
             {side === "up" ? "▲ 오름 쪽 (선택)" : "▼ 내림 쪽 (선택)"}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#8B95A1]">
-            <span className="h-0.5 w-3 border-t border-dashed border-[#8B95A1]" />
+          <span className="inline-flex items-center gap-1.5 text-[#64748B]">
+            <span className="h-0.5 w-3 border-t border-dashed border-[#64748B]" />
             예금 세후 3.07%
           </span>
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-[195px] w-full overflow-visible">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-[220px] w-full select-none overflow-visible">
         <defs>
-          <linearGradient id="eaveAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={activeColor} stopOpacity="0.15" />
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={activeColor} stopOpacity="0.26" />
             <stop offset="100%" stopColor={activeColor} stopOpacity="0.0" />
           </linearGradient>
+          <filter id="payoffGlowDot" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="coloredBlur" />
+            <feMerge>
+              <feMergeNode in="coloredBlur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
 
-        {/* Horizontal dashed grid */}
+        {/* Horizontal grid */}
         {gridYs.map((y) => (
           <g key={y}>
             <line
@@ -87,16 +97,16 @@ export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) 
               y1={sy(y)}
               x2={W - padR}
               y2={sy(y)}
-              stroke="#E5E8EB"
-              strokeDasharray="3 4"
+              stroke={y === 0 ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.06)"}
+              strokeDasharray={y === 0 ? undefined : "3 4"}
               strokeWidth="1"
             />
             <text
-              x={padL - 8}
+              x={padL - 10}
               y={sy(y) + 4}
               textAnchor="end"
-              fontSize="11"
-              fill="#8B95A1"
+              fontSize="10.5"
+              fill="#64748B"
               fontFamily="JetBrains Mono, monospace"
             >
               {y.toFixed(2)}%
@@ -111,8 +121,8 @@ export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) 
             x={sx(x)}
             y={H - 8}
             textAnchor="middle"
-            fontSize="11"
-            fill="#8B95A1"
+            fontSize="10.5"
+            fill="#64748B"
             fontFamily="JetBrains Mono, monospace"
           >
             {x > 0 ? `+${x}%` : `${x}%`}
@@ -125,19 +135,26 @@ export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) 
           y1={bankY}
           x2={W - padR}
           y2={bankY}
-          stroke="#8B95A1"
-          strokeDasharray="5 4"
-          strokeWidth="1.2"
+          stroke="rgba(148,163,184,0.35)"
+          strokeDasharray="4 4"
+          strokeWidth="1.1"
         />
-        <g transform={`translate(${W - padR + 6}, ${bankY - 10})`}>
-          <rect width="62" height="20" rx="5" fill="#F2F4F6" stroke="#D1D6DB" strokeWidth="1" />
+        <g transform={`translate(${W - padR + 8}, ${bankY - 10})`}>
+          <rect
+            width="66"
+            height="20"
+            rx="10"
+            fill="#121722"
+            stroke="rgba(255,255,255,0.1)"
+            strokeWidth="1"
+          />
           <text
-            x="31"
+            x="33"
             y="13.5"
             textAnchor="middle"
-            fontSize="10"
+            fontSize="9.5"
             fontWeight="600"
-            fill="#4E5968"
+            fill="#94A3B8"
             fontFamily="JetBrains Mono, monospace"
           >
             예금 3.07%
@@ -150,21 +167,21 @@ export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) 
           y1={padT}
           x2={kX}
           y2={padT + plotH}
-          stroke="#191F28"
-          strokeDasharray="2 3"
-          strokeOpacity="0.35"
+          stroke="rgba(16,229,160,0.4)"
+          strokeDasharray="4 4"
           strokeWidth="1.2"
         />
         <text
           x={kX}
-          y={padT - 6}
+          y={padT - 8}
           textAnchor="middle"
           fontSize="10.5"
-          fontWeight="700"
-          fill="#191F28"
+          fontWeight="600"
+          fill="#70FFC0"
           fontFamily="JetBrains Mono, monospace"
         >
-          기준선 +{clearingK.toFixed(1)}%
+          K* {clearingK >= 0 ? "+" : ""}
+          {clearingK.toFixed(1)}%
         </text>
 
         {/* Counterparty subtle curve */}
@@ -173,42 +190,66 @@ export function PayoffChart({ side, clearingK, houseReturn }: PayoffChartProps) 
           stroke={otherColor}
           strokeWidth="1.5"
           strokeOpacity="0.22"
+          strokeDasharray="4 4"
           points={otherPts.join(" ")}
         />
 
-        {/* Selected side area + crisp line */}
-        <path d={areaPath} fill="url(#eaveAreaGrad)" />
+        {/* Selected side area + crisp glowing line */}
+        <path d={areaPath} fill={`url(#${gradId})`} />
         <polyline
           fill="none"
           stroke={activeColor}
-          strokeWidth="2.8"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
           points={activePts.join(" ")}
         />
 
-        {/* Current slider marker */}
+        {/* Active vertical guide & glowing dot */}
         <line
           x1={curX}
-          y1={padT}
+          y1={curY}
           x2={curX}
-          y2={padT + plotH}
-          stroke="#191F28"
-          strokeOpacity="0.18"
-          strokeWidth="1"
+          y2={sy(0)}
+          stroke={activeColor}
+          strokeOpacity="0.35"
+          strokeDasharray="2 3"
+          strokeWidth="1.2"
         />
-        <circle cx={curX} cy={curY} r="6" fill={activeColor} stroke="#FFFFFF" strokeWidth="2.5" />
+        <circle cx={curX} cy={curY} r="11" fill={activeColor} fillOpacity="0.18" />
+        <circle
+          cx={curX}
+          cy={curY}
+          r="5"
+          fill={activeColor}
+          stroke="#06080D"
+          strokeWidth="2.2"
+          filter="url(#payoffGlowDot)"
+        />
 
-        {/* Ondo-style bordered mono callout tag */}
-        <g transform={`translate(${Math.min(W - padR - 66, Math.max(padL + 4, curX - 33))}, ${Math.max(padT + 2, curY - 30)})`}>
-          <rect width="66" height="22" rx="6" fill="#191F28" />
+        {/* Floating current rate badge */}
+        <g
+          transform={`translate(${Math.min(Math.max(curX - 42, padL), W - padR - 86)}, ${Math.max(
+            padT + 2,
+            curY - 32
+          )})`}
+        >
+          <rect
+            width="84"
+            height="22"
+            rx="11"
+            fill="#0C1018"
+            stroke={activeColor}
+            strokeOpacity="0.55"
+            strokeWidth="1"
+          />
           <text
-            x="33"
+            x="42"
             y="14.5"
             textAnchor="middle"
-            fontSize="11"
+            fontSize="10.5"
             fontWeight="700"
-            fill="#FFFFFF"
+            fill={activeText}
             fontFamily="JetBrains Mono, monospace"
           >
             연 {curRate.toFixed(2)}%

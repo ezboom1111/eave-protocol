@@ -2,32 +2,23 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
-  Building2,
   CheckCircle2,
   ChevronDown,
   Code2,
   Database,
   Download,
   ExternalLink,
-  Globe,
-  Layers,
   Lock,
-  Map as MapIcon,
   PauseCircle,
   Play,
-  Plus,
   RefreshCw,
   RotateCcw,
   Shield,
   ShieldAlert,
   ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
-  Store,
-  Terminal,
   Zap,
 } from "lucide-react";
 import type { CohortPhase, CohortState, Side } from "@/lib/cohort-engine";
@@ -79,39 +70,47 @@ interface DevnetLiveInfo {
 
 const PHASE_META: Record<
   CohortPhase,
-  { label: string; short: string; colorClass: string; dotClass: string }
+  { label: string; short: string; pillClass: string; dotClass: string }
 > = {
   OPEN: {
-    label: "모집 중 (주문 접수)",
+    label: "모집 중",
     short: "01 OPEN",
-    colorClass: "bg-[#03B26C]/12 text-[#03B26C] border-[#03B26C]/30",
-    dotClass: "bg-[#03B26C]",
+    pillClass: "border-[#10E5A0]/35 bg-[#10E5A0]/12 text-[#70FFC0]",
+    dotClass: "bg-[#10E5A0]",
   },
   CLEARED: {
-    label: "마감 · 기준선 K* 확정",
+    label: "기준선 K* 확정",
     short: "02 CLEARED",
-    colorClass: "bg-[#3182F6]/12 text-[#3182F6] border-[#3182F6]/30",
-    dotClass: "bg-[#3182F6]",
+    pillClass: "border-[#5B9BFF]/35 bg-[#5B9BFF]/12 text-[#AAC7FF]",
+    dotClass: "bg-[#5B9BFF]",
   },
   PAUSED_OBSERVATION: {
-    label: "관측월 O(1) 일시정지",
+    label: "관측월 일시정지",
     short: "03 PAUSED",
-    colorClass: "bg-[#FE9800]/15 text-[#D97706] border-[#FE9800]/40",
-    dotClass: "bg-[#FE9800]",
+    pillClass: "border-[#F5B942]/40 bg-[#F5B942]/12 text-[#F5B942]",
+    dotClass: "bg-[#F5B942]",
   },
   ORACLE_POSTED: {
-    label: "최초 확정치 게시 (이의제기 7일)",
+    label: "확정치 게시 (이의제기 7일)",
     short: "04 ORACLE",
-    colorClass: "bg-[#5F1985]/12 text-[#5F1985] border-[#5F1985]/30",
-    dotClass: "bg-[#5F1985]",
+    pillClass: "border-[#A78BFA]/40 bg-[#A78BFA]/12 text-[#C4B5FD]",
+    dotClass: "bg-[#A78BFA]",
   },
   SETTLED: {
-    label: "Resume · 전원 정산 완료",
+    label: "전원 정산 완료",
     short: "05 SETTLED",
-    colorClass: "bg-[#191F28] text-white border-[#191F28]",
-    dotClass: "bg-[#03B26C]",
+    pillClass: "border-white/20 bg-white/10 text-white",
+    dotClass: "bg-[#10E5A0]",
   },
 };
+
+const NAV_TABS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: "BUSAN_MAP", label: "부산 지도" },
+  { id: "ORDERBOOK", label: "청약 오더북" },
+  { id: "SIMULATOR", label: "수익 계산기" },
+  { id: "LIFECYCLE", label: "정산 원장" },
+  { id: "DEVNET", label: "Solana 증명" },
+];
 
 const FIVE_RULES = [
   {
@@ -127,12 +126,12 @@ const FIVE_RULES = [
   {
     num: "03",
     title: "공식 지수 최초 확정치만 사용 + 표본 안전 게이트",
-    body: "후속 소급 수정 분쟁을 막기 위해 최초 확정 공표치(First Confirmed Official Print)만 고정하고, 표본이 얇은 개별 상가·빌라는 오라클 안전 게이트에서 자동 차단합니다.",
+    body: "후속 소급 수정 분쟁을 막기 위해 최초 확정 공표치만 고정하고, 표본이 얇은 개별 상가·빌라는 오라클 안전 게이트에서 자동 차단합니다.",
   },
   {
     num: "04",
     title: "관측월 시작 전 O(1) 전송 일시정지",
-    body: "실거래 신고 시차 선행매매 봇을 막기 위해 Token-2022 PausableConfig 단일 명령(~1,683 CU)으로 민트 전체 전송을 멈춥니다.",
+    body: "실거래 신고 시차 선행매매 봇을 막기 위해 Token-2022 PausableConfig 단일 명령(약 1,683 CU)으로 민트 전체 전송을 멈춥니다.",
   },
   {
     num: "05",
@@ -153,7 +152,7 @@ export default function EaveWorkspaceApp({
   initialMarkets: BusanMarketSummary[];
 }) {
   const [appMode, setAppMode] = useState<AppMode>("SOLANA_PROTOCOL");
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("ORDERBOOK");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("BUSAN_MAP");
   const [markets, setMarkets] = useState<BusanMarketSummary[]>(initialMarkets);
   const [selectedMarketId, setSelectedMarketId] = useState<MarketId>(initialState.marketId);
   const [state, setState] = useState<CohortState>(initialState);
@@ -191,7 +190,7 @@ export default function EaveWorkspaceApp({
       map[next.marketId] = next;
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }, []);
 
@@ -249,7 +248,7 @@ export default function EaveWorkspaceApp({
           const nextState =
             cached &&
             (cached.orders.length > serverState.orders.length ||
-              cached.phase !== "OPEN" && serverState.phase === "OPEN")
+              (cached.phase !== "OPEN" && serverState.phase === "OPEN"))
               ? cached
               : serverState;
           setSelectedMarketId(nextState.marketId);
@@ -259,10 +258,13 @@ export default function EaveWorkspaceApp({
               ? Math.min(nextState.bandMaxPct, Number((nextState.clearing.clearingKPct + 1.0).toFixed(1)))
               : Math.max(nextState.bandMinPct, Number((nextState.clearing.clearingKPct - 1.0).toFixed(1)));
           setOrderCancelLimit(defaultLim);
-          if (jumpToTab) setActiveTab(jumpToTab);
+          if (jumpToTab) {
+            setAppMode("SOLANA_PROTOCOL");
+            setActiveTab(jumpToTab);
+          }
           showToast(
             "ok",
-            `[${nextState.shortLabel}] 마켓으로 전환했습니다 · 현재 확정 기준선 K* = ${fmtSigned(
+            `[${nextState.shortLabel}] 마켓 전환 완료 · 실시간 확정 기준선 K* = ${fmtSigned(
               nextState.clearing.clearingKPct
             )}`
           );
@@ -271,7 +273,7 @@ export default function EaveWorkspaceApp({
         setBusy(false);
       }
     },
-    [orderSide, showToast]
+    [orderSide, readStateLocal, showToast]
   );
 
   const fetchLiveDevnet = useCallback(async () => {
@@ -357,7 +359,7 @@ export default function EaveWorkspaceApp({
           "ok",
           `[${data.state.shortLabel}] ${orderSide === "UP" ? "▲ 오름" : "▼ 내림"} ${formatKrwMan(
             orderAmount
-          )} 등록 → 확정 기준선 K* = ${fmtSigned(data.state.clearing.clearingKPct)}`
+          )} 제출 완료 · 확정 기준선 K* = ${fmtSigned(data.state.clearing.clearingKPct)}`
         );
       }
     } catch {
@@ -394,7 +396,7 @@ export default function EaveWorkspaceApp({
         refreshMarkets();
         showToast(
           "ok",
-          `[${data.state.shortLabel}] 기관 캐리 앵커 +4,500만 원 유입 → 오름 체결률 ${
+          `[${data.state.shortLabel}] 기관 캐리 앵커 +4,500만 원 유입 · 오름 체결률 ${
             data.state.clearing.upFillRatePct
           }%, K* = ${fmtSigned(data.state.clearing.clearingKPct)}`
         );
@@ -433,7 +435,7 @@ export default function EaveWorkspaceApp({
         } else if (action === "CLEAR") {
           showToast(
             "ok",
-            `모집 마감 완료! 확정 기준선 K* = ${fmtSigned(data.state.clearing.clearingKPct)}, 안분 배정 원장 생성됨.`
+            `모집 마감 완료 · 확정 기준선 K* = ${fmtSigned(data.state.clearing.clearingKPct)}, 안분 배정 원장 생성됨.`
           );
         } else if (action === "PAUSE") {
           showToast("warn", "관측월 O(1) 일시정지 발동 (PausableConfig::Pause · 1,683 CU).");
@@ -442,7 +444,7 @@ export default function EaveWorkspaceApp({
         } else if (action === "SETTLE") {
           showToast(
             "ok",
-            `Resume → 소각 → 전원 정산 완료! BigInt 정확 원장 보존 오차 = ${data.state.settlement.conservationDiffKrw.toFixed(
+            `Resume · 소각 · 전원 정산 완료 · BigInt 보존 오차 = ${data.state.settlement.conservationDiffKrw.toFixed(
               6
             )}`
           );
@@ -526,142 +528,489 @@ export default function EaveWorkspaceApp({
   const simTotalMan = simAmount + simInterestMan;
   const bankAfterTaxPct = bankDepositAfterTaxPct();
   const bankInterestMan = (simAmount * bankAfterTaxPct) / 100;
+  const bankSpread = simRate - bankAfterTaxPct;
 
   const phaseMeta = PHASE_META[state.phase];
-  const isCommercial = state.assetCategory !== "RESIDENTIAL";
+
+  // Shared Stitch-grade Subscription Ticket (used in Busan Map hero 38% column & Orderbook tab)
+  const renderSubscriptionTicket = (compactMode: boolean) => (
+    <div
+      className={`glass-panel flex flex-col justify-between rounded-[20px] p-5 md:p-6 ${
+        orderSide === "UP" ? "emerald-glow" : "blue-glow"
+      }`}
+    >
+      <div className="space-y-5">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#84958A]">
+              COHORT SUBSCRIPTION · POST /api/orders
+            </div>
+            <h2 className="mt-1 text-[21px] font-semibold tracking-[-0.02em] text-[#F1F5F9]">
+              {state.shortLabel} 1Y 코호트
+            </h2>
+          </div>
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#10E5A0]/35 bg-[#10E5A0]/10 px-2.5 py-1 font-mono text-[12px] tabular-nums">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10E5A0] animate-pulse" />
+            <span className="text-[#94A3B8]">K*</span>
+            <span className="font-semibold text-[#70FFC0]">{fmtSigned(liveK)}</span>
+          </div>
+        </div>
+
+        {/* UP / DOWN Segmented Control */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-[12px] border border-white/[0.08] bg-[#06080D] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setOrderSide("UP");
+              setOrderCancelLimit(
+                Math.min(state.bandMaxPct, Number((liveK + 1.0).toFixed(1)))
+              );
+            }}
+            className={`rounded-[9px] py-2.5 text-[13px] font-semibold transition-all duration-150 ${
+              orderSide === "UP"
+                ? "border border-[#10E5A0]/45 bg-[#10E5A0]/15 text-[#70FFC0]"
+                : "border border-transparent text-[#94A3B8] hover:text-white"
+            }`}
+          >
+            ▲ UP (오름 쪽)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOrderSide("DOWN");
+              setOrderCancelLimit(
+                Math.max(state.bandMinPct, Number((liveK - 1.0).toFixed(1)))
+              );
+            }}
+            className={`rounded-[9px] py-2.5 text-[13px] font-semibold transition-all duration-150 ${
+              orderSide === "DOWN"
+                ? "border border-[#5B9BFF]/50 bg-[#5B9BFF]/18 text-[#AAC7FF]"
+                : "border border-transparent text-[#94A3B8] hover:text-white"
+            }`}
+          >
+            ▼ DOWN (내림 쪽)
+          </button>
+        </div>
+
+        {/* Form Fields */}
+        <form onSubmit={handleSubmitOrder} className="space-y-4">
+          {/* Amount Well */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[12px]">
+              <label htmlFor="order-amount-input" className="text-[#94A3B8]">
+                예치 원금 (만 원 · 국채 담보)
+              </label>
+              <span className="font-mono text-[11.5px] tabular-nums text-[#64748B]">
+                체결률{" "}
+                <strong className="text-[#CBD5E1]">
+                  ▲{state.clearing.upFillRatePct}% / ▼{state.clearing.downFillRatePct}%
+                </strong>
+              </span>
+            </div>
+            <div className="flex items-center rounded-[11px] border border-white/[0.08] bg-[#06080D] px-4 py-2.5 focus-within:border-[#10E5A0]/55">
+              <span className="font-mono text-[13px] text-[#64748B]">₩</span>
+              <input
+                id="order-amount-input"
+                type="number"
+                min={100}
+                max={50000}
+                step={100}
+                value={orderAmount}
+                onChange={(e) => setOrderAmount(Number(e.target.value))}
+                className="w-full bg-transparent text-right font-mono text-[19px] font-semibold tabular-nums text-[#F1F5F9] focus:outline-none"
+              />
+              <span className="ml-1.5 shrink-0 text-[12px] text-[#64748B]">만 원</span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1000, 3000, 5000, 10000].map((v) => {
+                const isSel = orderAmount === v;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setOrderAmount(v)}
+                    className={`rounded-[8px] border py-1.5 font-mono text-[11.5px] font-medium tabular-nums transition ${
+                      isSel
+                        ? orderSide === "UP"
+                          ? "border-[#10E5A0]/40 bg-[#10E5A0]/12 text-[#70FFC0]"
+                          : "border-[#5B9BFF]/45 bg-[#5B9BFF]/15 text-[#AAC7FF]"
+                        : "border-white/[0.07] bg-[#0D111A] text-[#94A3B8] hover:border-white/20 hover:text-white"
+                    }`}
+                  >
+                    {v === 10000 ? "1억" : `${v.toLocaleString()}만`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Participant Label (compact inline) */}
+          {!compactMode && (
+            <div>
+              <label className="text-[11.5px] text-[#94A3B8]">참여자 라벨</label>
+              <input
+                type="text"
+                value={orderParticipant}
+                onChange={(e) => setOrderParticipant(e.target.value)}
+                className="mt-1.5 w-full rounded-[10px] border border-white/[0.08] bg-[#06080D] px-3.5 py-2 text-[13px] text-[#F1F5F9] focus:border-[#10E5A0]/50 focus:outline-none"
+              />
+            </div>
+          )}
+
+          {/* Auto-Cancel Limit Slider */}
+          <div className="space-y-2 rounded-[12px] border border-white/[0.06] bg-[#080C14] p-3.5">
+            <label className="flex cursor-pointer items-center justify-between text-[12px]">
+              <span className="font-medium text-[#CBD5E1]">기준선 초과 시 자동 취소·환불</span>
+              <div className="flex items-center gap-2">
+                {orderCancelEnabled && (
+                  <span
+                    className={`font-mono text-[12px] font-semibold tabular-nums ${
+                      orderSide === "UP" ? "text-[#70FFC0]" : "text-[#AAC7FF]"
+                    }`}
+                  >
+                    {fmtSigned(orderCancelLimit)}{" "}
+                    {orderSide === "UP" ? "초과 시" : "미만 시"}
+                  </span>
+                )}
+                <input
+                  type="checkbox"
+                  checked={orderCancelEnabled}
+                  onChange={(e) => setOrderCancelEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-[#10E5A0]"
+                />
+              </div>
+            </label>
+            {orderCancelEnabled && (
+              <>
+                <input
+                  type="range"
+                  min={state.bandMinPct}
+                  max={state.bandMaxPct}
+                  step={0.1}
+                  value={orderCancelLimit}
+                  onChange={(e) => setOrderCancelLimit(Number(e.target.value))}
+                  className={`${orderSide === "UP" ? "eave-slider" : "eave-slider-blue"} w-full`}
+                />
+                <div className="flex justify-between font-mono text-[10px] text-[#64748B] tabular-nums">
+                  <span>{fmtSigned(state.bandMinPct)}</span>
+                  <span className="text-[#94A3B8]">현재 K* {fmtSigned(liveK)}</span>
+                  <span>{fmtSigned(state.bandMaxPct)}</span>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* KYC Wallet Toggle (Token-2022 0x11 proof) */}
+          <div className="flex items-center justify-between rounded-[11px] border border-white/[0.07] bg-[#080C14] px-3.5 py-2.5">
+            <span className="text-[11.5px] text-[#94A3B8]">지갑 KYC 상태</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setOrderKycMode(true)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  orderKycMode
+                    ? "bg-[#10E5A0]/15 text-[#70FFC0] shadow-[inset_0_0_0_1px_rgba(16,229,160,0.35)]"
+                    : "text-[#64748B] hover:text-[#CBD5E1]"
+                }`}
+              >
+                KYC 통과 ✓
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrderKycMode(false)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  !orderKycMode
+                    ? "bg-[#FF6B78]/15 text-[#FF8A95] shadow-[inset_0_0_0_1px_rgba(255,107,120,0.4)]"
+                    : "text-[#64748B] hover:text-[#CBD5E1]"
+                }`}
+              >
+                비KYC 차단 (0x11)
+              </button>
+            </div>
+          </div>
+
+          {/* Glowing Conservation Badge (Stitch signature) */}
+          <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[#10E5A0]/28 bg-[#10E5A0]/[0.07] px-3.5 py-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#10E5A0]" />
+              <span className="font-mono text-[12px] font-medium tabular-nums text-[#E1E2EA]">
+                ▲ + ▼ = 연 6.75% · 오차 0.000000
+              </span>
+            </div>
+            <span className="shrink-0 font-mono text-[10.5px] font-semibold text-[#70FFC0]">
+              보존 검증
+            </span>
+          </div>
+
+          {/* Primary Action Button */}
+          <button
+            type="submit"
+            disabled={busy || state.phase !== "OPEN"}
+            className={`flex w-full items-center justify-center gap-2 rounded-[12px] py-3.5 text-[13.5px] font-semibold transition-all duration-150 active:scale-[0.99] disabled:opacity-40 ${
+              !orderKycMode
+                ? "bg-[#FF6B78] text-[#1A0508] hover:brightness-110"
+                : orderSide === "UP"
+                ? "bg-[#10E5A0] text-[#042317] shadow-[0_0_28px_rgba(16,229,160,0.22)] hover:brightness-110"
+                : "bg-[#5B9BFF] text-[#041835] shadow-[0_0_28px_rgba(91,155,255,0.24)] hover:brightness-110"
+            }`}
+          >
+            <span>
+              {state.phase !== "OPEN"
+                ? "모집 마감됨 (상단 초기화로 재시작)"
+                : orderKycMode
+                ? `${state.shortLabel} ${orderSide === "UP" ? "UP" : "DOWN"} ${formatKrwMan(
+                    orderAmount
+                  )} 청약 제출`
+                : "비KYC 지갑 발행 시도 · 0x11 차단 검증"}
+            </span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </form>
+      </div>
+
+      {/* Footer Quick Actions + Honest Disclosure */}
+      <div className="mt-4 space-y-3 border-t border-white/[0.06] pt-4">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={busy || state.phase !== "OPEN"}
+            onClick={handleInjectAnchor}
+            className="flex items-center justify-center gap-1.5 rounded-[10px] border border-[#5B9BFF]/30 bg-[#5B9BFF]/[0.08] px-3 py-2 text-[11.5px] font-semibold text-[#AAC7FF] transition hover:bg-[#5B9BFF]/15 disabled:opacity-35"
+          >
+            <Zap className="h-3.5 w-3.5" />
+            기관 앵커 +4,500만
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab(compactMode ? "ORDERBOOK" : "LIFECYCLE")}
+            className="flex items-center justify-center gap-1.5 rounded-[10px] border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-[11.5px] font-semibold text-[#CBD5E1] transition hover:border-white/20 hover:text-white"
+          >
+            {compactMode ? "오더북·배정표 열기" : "마감·일시정지·정산"}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <p className="text-center text-[10.5px] leading-[1.5] text-[#64748B]">
+          만기 원금 반환 구조 · 담보 국채·발행사 신용위험 존재 · 비미국·비한국 KYC 전용
+        </p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F4F6F8] text-[#191F28]">
-      {/* TOP APP SHELL BAR */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E8EB] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
-          {/* Left: Brand + Live Market Selector Dropdown */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#191F28] text-white">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <div className="min-h-screen overflow-x-hidden bg-[#06080D] text-[#E1E2EA]">
+      {/* Subtle Ambient Top Radial Glow */}
+      <div
+        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] opacity-60"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 50% at 50% -10%, rgba(16, 229, 160, 0.10), transparent 70%)",
+        }}
+      />
+
+      {/* 1. TOP SLIM 56px GLASS HEADER (Stitch Design System, Zero Sidebar Clutter) */}
+      <header className="sticky top-0 z-40 h-14 w-full border-b border-white/[0.07] bg-[#06080D]/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between gap-4 px-4 md:px-8">
+          {/* Left: Minimal Geometric Brand Mark + Wordmark */}
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => {
+                setAppMode("SOLANA_PROTOCOL");
+                setActiveTab("BUSAN_MAP");
+              }}
+              className="group flex items-center gap-2.5 focus:outline-none"
+            >
+              <div className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-white/[0.1] bg-[#0F1420] transition group-hover:border-[#10E5A0]/45">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <path
-                    d="M3 13.5L12 5L21 13.5"
-                    stroke="white"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    d="M2.5 11.5L8 3.5L13.5 11.5H10.7L8 7.4L5.3 11.5H2.5Z"
+                    fill="#10E5A0"
                   />
-                  <path
-                    d="M6.5 18.5H17.5"
-                    stroke="#03B26C"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                  />
+                  <path d="M6.2 12.6H9.8L8 10.1L6.2 12.6Z" fill="#5B9BFF" />
                 </svg>
               </div>
-              <div className="leading-tight">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[16px] font-bold tracking-tight">Eave</span>
-                  <span className="rounded bg-[#F2F4F6] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#4E5968]">
-                    BUSAN 7 MARKETS
-                  </span>
-                </div>
-                <div className="font-mono text-[10px] text-[#8B95A1]">{state.cohortId}</div>
-              </div>
-            </div>
+              <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#F1F5F9]">
+                Eave
+              </span>
+              <span className="hidden rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] font-medium text-[#94A3B8] lg:inline-block">
+                BUSAN 7
+              </span>
+            </button>
 
-            <select
-              aria-label="부산 마켓 선택"
-              value={selectedMarketId}
-              disabled={busy}
-              onChange={(e) => handleSelectMarket(e.target.value)}
-              className="rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-2.5 py-1.5 text-[12px] font-bold text-[#191F28] focus:border-[#191F28] focus:outline-none"
+            {/* Center-Left: 5 Clean Underline Navigation Tabs */}
+            <nav className="hidden h-14 items-center gap-6 md:flex">
+              {NAV_TABS.map((tab) => {
+                const isActive = appMode === "SOLANA_PROTOCOL" && activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setAppMode("SOLANA_PROTOCOL");
+                      setActiveTab(tab.id);
+                    }}
+                    className={`relative flex h-14 items-center text-[13px] font-medium transition-colors ${
+                      isActive ? "text-[#70FFC0]" : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                    }`}
+                  >
+                    {tab.label}
+                    {isActive && (
+                      <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10E5A0] shadow-[0_0_12px_rgba(16,229,160,0.8)]" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right: Devnet Live Dot + B2B Switch + 10s Wizard CTA + Reset */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAppMode("SOLANA_PROTOCOL");
+                setActiveTab("DEVNET");
+              }}
+              title="Solana Devnet 실시간 슬롯 상태"
+              className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#0D111A] px-2.5 py-1 font-mono text-[10.5px] text-[#94A3B8] transition hover:border-white/20 hover:text-white xl:inline-flex"
             >
-              {markets.map((m) => (
-                <option key={m.marketId} value={m.marketId}>
-                  {m.assetCategory === "RESIDENTIAL" ? "🏠 " : m.assetCategory === "COMMERCIAL_RETAIL" ? "🏪 " : "🏢 "}
-                  {m.shortLabel} ({fmtSigned(m.clearingKPct)})
-                </option>
-              ))}
-            </select>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  devnet?.rpcOnline ? "bg-[#10E5A0] animate-pulse" : "bg-[#F5B942]"
+                }`}
+              />
+              {devnet?.rpcOnline && devnet.liveSlot
+                ? `Devnet #${devnet.liveSlot.toLocaleString()}`
+                : "Devnet Live"}
+            </button>
 
+            <button
+              type="button"
+              onClick={() =>
+                setAppMode(
+                  appMode === "KR_B2B_WHITELABEL" ? "SOLANA_PROTOCOL" : "KR_B2B_WHITELABEL"
+                )
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition active:scale-95 ${
+                appMode === "KR_B2B_WHITELABEL"
+                  ? "border-[#5B9BFF]/60 bg-[#5B9BFF]/18 text-[#AAC7FF]"
+                  : "border-white/[0.1] bg-[#0F1420] text-[#CBD5E1] hover:border-white/25 hover:text-white"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5B9BFF]" />
+              <span>증권사 B2B</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWizardOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#10E5A0]/45 bg-[#10E5A0]/15 px-3.5 py-1.5 text-[12px] font-semibold text-[#70FFC0] transition hover:bg-[#10E5A0] hover:text-[#042317] active:scale-95"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>10초 진단</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => handleStepAction("RESET")}
+              title="현재 마켓 오더북·상태 머신 초기화"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-[#0D111A] text-[#94A3B8] transition hover:border-white/25 hover:text-white disabled:opacity-40"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Compact Navigation Bar */}
+      <div className="border-b border-white/[0.07] bg-[#080B12] md:hidden">
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-4 py-2">
+          {NAV_TABS.map((tab) => {
+            const isActive = appMode === "SOLANA_PROTOCOL" && activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setAppMode("SOLANA_PROTOCOL");
+                  setActiveTab(tab.id);
+                }}
+                className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-medium transition ${
+                  isActive
+                    ? "bg-[#10E5A0]/15 text-[#70FFC0] shadow-[inset_0_0_0_1px_rgba(16,229,160,0.4)]"
+                    : "text-[#94A3B8]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 2. SLEEK SINGLE-ROW 7-MARKET TICKER STRIP (Stitch Signature) */}
+      <div className="w-full border-b border-white/[0.06] bg-[#080B12]/90">
+        <div className="mx-auto max-w-[1360px] px-4 md:px-8">
+          <div className="no-scrollbar flex items-center gap-1 overflow-x-auto py-2">
+            {markets.map((m, idx) => {
+              const isSel = m.marketId === selectedMarketId;
+              const isComm = m.assetCategory !== "RESIDENTIAL";
+              return (
+                <React.Fragment key={m.marketId}>
+                  {idx > 0 && <span className="h-3.5 w-px shrink-0 bg-white/[0.08]" />}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleSelectMarket(m.marketId)}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-[12px] transition-all ${
+                      isSel
+                        ? isComm
+                          ? "border border-[#5B9BFF]/45 bg-[#5B9BFF]/12 font-semibold text-[#F1F5F9]"
+                          : "border border-[#10E5A0]/38 bg-[#10E5A0]/10 font-semibold text-[#F1F5F9]"
+                        : "border border-transparent text-[#94A3B8] hover:text-[#F1F5F9]"
+                    }`}
+                  >
+                    {isSel && (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full animate-pulse ${
+                          isComm ? "bg-[#5B9BFF]" : "bg-[#10E5A0]"
+                        }`}
+                      />
+                    )}
+                    <span>{m.shortLabel}</span>
+                    <span
+                      className={`font-mono text-[11.5px] font-semibold tabular-nums ${
+                        isComm ? "text-[#AAC7FF]" : "text-[#70FFC0]"
+                      }`}
+                    >
+                      {fmtSigned(m.clearingKPct)}
+                    </span>
+                  </button>
+                </React.Fragment>
+              );
+            })}
             <span
-              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10.5px] font-bold xl:inline-flex ${phaseMeta.colorClass}`}
+              className={`ml-auto hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold lg:inline-flex ${phaseMeta.pillClass}`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${phaseMeta.dotClass}`} />
               {phaseMeta.label}
             </span>
           </div>
-
-          {/* Center: Dual-Rail Mode Switcher */}
-          <div className="flex items-center rounded-[12px] bg-[#F2F4F6] p-1">
-            <button
-              onClick={() => setAppMode("SOLANA_PROTOCOL")}
-              className={`flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[12px] font-bold transition ${
-                appMode === "SOLANA_PROTOCOL"
-                  ? "bg-white text-[#191F28] shadow-sm"
-                  : "text-[#6B7684] hover:text-[#191F28]"
-              }`}
-            >
-              <Globe className="h-3.5 w-3.5 text-[#03B26C]" />
-              솔라나 프로토콜 SW
-            </button>
-            <button
-              onClick={() => setAppMode("KR_B2B_WHITELABEL")}
-              className={`flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[12px] font-bold transition ${
-                appMode === "KR_B2B_WHITELABEL"
-                  ? "bg-white text-[#191F28] shadow-sm"
-                  : "text-[#6B7684] hover:text-[#191F28]"
-              }`}
-            >
-              <Building2 className="h-3.5 w-3.5 text-[#3182F6]" />
-              증권사 DLB 화이트라벨 (B2B)
-            </button>
-          </div>
-
-          {/* Right: 10s Persona Wizard + Live Devnet Slot + Reset */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setWizardOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#191F28] px-3 py-1.5 text-[12px] font-bold text-white transition hover:bg-[#333D4B]"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[#03B26C]" />
-              10초 맞춤 진단
-            </button>
-            <div className="hidden items-center gap-1.5 rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-2.5 py-1.5 font-mono text-[11px] text-[#4E5968] xl:flex">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  devnet?.rpcOnline ? "bg-[#03B26C]" : "bg-[#FE9800]"
-                }`}
-              />
-              {devnet?.rpcOnline && devnet.liveSlot
-                ? `Devnet #${devnet.liveSlot.toLocaleString()}`
-                : "Devnet RPC"}
-            </div>
-            <button
-              onClick={() => handleStepAction("RESET")}
-              disabled={busy}
-              title="현재 마켓 오더북·상태머신 초기화"
-              className="inline-flex items-center gap-1 rounded-[10px] border border-[#E5E8EB] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#4E5968] transition hover:bg-[#F2F4F6] disabled:opacity-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              초기화
-            </button>
-          </div>
         </div>
-        {/* 3px Busan accent bar */}
-        <div
-          className="h-[3px] w-full"
-          style={{ background: "linear-gradient(90deg, #E3007F 0%, #5F1985 50%, #0085CD 100%)" }}
-        />
-      </header>
+      </div>
 
-      {/* Live Toast Feedback */}
+      {/* Live Floating Glass Toast Feedback (Zero Layout Shift) */}
       {toast && (
-        <div className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6">
+        <div className="fixed bottom-5 right-5 z-50 max-w-[440px]">
           <div
-            className={`flex items-center justify-between gap-3 rounded-[14px] border px-4 py-2.5 text-[13px] font-semibold ${
+            className={`flex items-center justify-between gap-3 rounded-[14px] border px-4 py-3 text-[12.5px] font-medium shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl ${
               toast.type === "ok"
-                ? "border-[#03B26C]/30 bg-[#03B26C]/10 text-[#027A48]"
+                ? "border-[#10E5A0]/40 bg-[#071512]/92 text-[#70FFC0]"
                 : toast.type === "warn"
-                ? "border-[#FE9800]/40 bg-[#FE9800]/12 text-[#B45309]"
-                : "border-[#F04452]/35 bg-[#F04452]/10 text-[#C81E2B]"
+                ? "border-[#F5B942]/45 bg-[#171207]/92 text-[#FCD34D]"
+                : "border-[#FF6B78]/45 bg-[#180A0D]/92 text-[#FF99A2]"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -673,8 +1022,9 @@ export default function EaveWorkspaceApp({
               <span>{toast.text}</span>
             </div>
             <button
+              type="button"
               onClick={() => setToast(null)}
-              className="text-[11px] font-bold opacity-70 hover:opacity-100"
+              className="shrink-0 text-[11px] font-semibold opacity-75 hover:opacity-100"
             >
               닫기
             </button>
@@ -682,531 +1032,151 @@ export default function EaveWorkspaceApp({
         </div>
       )}
 
-      {/* MAIN WORKSPACE BODY */}
-      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+      {/* 3. MAIN WORKSPACE CONTAINER (max-w-1360px, generous breathing room) */}
+      <main className="relative z-10 mx-auto max-w-[1360px] px-4 py-6 md:px-8 md:py-7">
         {appMode === "KR_B2B_WHITELABEL" ? (
           <WhiteLabelMtsView state={state} />
         ) : (
-          <div className="grid gap-5 lg:grid-cols-12">
-            {/* LEFT SIDEBAR NAVIGATION */}
-            <aside className="space-y-4 lg:col-span-3 xl:col-span-2">
-              {/* Compact Active Market Card */}
-              <div className="overflow-hidden rounded-[18px] border border-[#E5E8EB] bg-white">
-                <div className="relative h-24 w-full">
-                  <img
-                    src={isCommercial ? "/images/busan-finance.jpg" : "/images/hero-haeundae.jpg"}
-                    alt={state.title}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0E]/95 via-[#0A0A0E]/65 to-[#0A0A0E]/20" />
-                  <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                    <div className="font-mono text-[9.5px] font-bold text-[#03B26C]">
-                      {state.oracleTier} · 표본 {state.quarterlySampleCount.toLocaleString()}건 (데모)
-                    </div>
-                    <div className="truncate text-[14px] font-bold leading-tight">
-                      {state.shortLabel}
-                    </div>
+          <>
+            {/* ==================== TAB 1 (DEFAULT): BUSAN MAP + FORWARD CURVE + LIVE SUBSCRIPTION TICKET (Stitch Screen 1) ==================== */}
+            {activeTab === "BUSAN_MAP" && (
+              <div className="space-y-6">
+                {/* Asymmetric 62% / 38% Hero Workspace */}
+                <div className="flex flex-col items-start gap-6 lg:flex-row">
+                  <div className="flex w-full flex-col gap-6 lg:w-[62%]">
+                    <BusanDistrictMap
+                      markets={markets}
+                      selectedMarketId={selectedMarketId}
+                      onSelectMarket={(mid) => handleSelectMarket(mid)}
+                      compact
+                    />
+                    <ForwardCurvePanel
+                      markets={markets}
+                      selectedMarketId={selectedMarketId}
+                      onSelectMarket={(mid) => handleSelectMarket(mid)}
+                      mode="CURVE_ONLY"
+                    />
                   </div>
+                  <aside className="w-full lg:sticky lg:top-20 lg:w-[38%]">
+                    {renderSubscriptionTicket(true)}
+                  </aside>
                 </div>
-                <div className="p-3 text-[11.5px]">
-                  <div className="flex justify-between py-1">
-                    <span className="text-[#8B95A1]">기준선 K*</span>
-                    <span className="font-mono font-bold text-[#191F28]">{fmtSigned(liveK)}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-[#F2F4F6] py-1">
-                    <span className="text-[#8B95A1]">희망 밴드</span>
-                    <span className="font-mono font-semibold text-[#4E5968]">
-                      {fmtSigned(state.bandMinPct)}~{fmtSigned(state.bandMaxPct)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t border-[#F2F4F6] py-1">
-                    <span className="text-[#8B95A1]">국채 순이자</span>
-                    <span className="font-mono font-semibold text-[#03B26C]">연 3.375%</span>
-                  </div>
-                </div>
+
+                {/* Oracle Safety Gate (manipulation-defense proof) */}
+                <ForwardCurvePanel
+                  markets={markets}
+                  selectedMarketId={selectedMarketId}
+                  onSelectMarket={(mid) => handleSelectMarket(mid)}
+                  mode="GATE_ONLY"
+                />
               </div>
+            )}
 
-              {/* Navigation Menu (5 Modules) */}
-              <nav className="grid grid-cols-2 gap-1.5 rounded-[18px] border border-[#E5E8EB] bg-white p-2 lg:grid-cols-1">
-                {[
-                  {
-                    id: "BUSAN_MAP" as const,
-                    icon: MapIcon,
-                    title: "부산 지도 · 선도곡선",
-                    sub: "주거5 · 상가/오피스2 · 게이트",
-                  },
-                  {
-                    id: "ORDERBOOK" as const,
-                    icon: Layers,
-                    title: "실시간 오더북 · 청약",
-                    sub: "기준선 K* 단일가 엔진",
-                  },
-                  {
-                    id: "SIMULATOR" as const,
-                    icon: SlidersHorizontal,
-                    title: "수익 시뮬레이터",
-                    sub: "5초 슬라이더 · 5대 규칙",
-                  },
-                  {
-                    id: "LIFECYCLE" as const,
-                    icon: Activity,
-                    title: "상태 머신 · 정산 원장",
-                    sub: "일시정지 · BigInt 오차 0",
-                  },
-                  {
-                    id: "DEVNET" as const,
-                    icon: Terminal,
-                    title: "Solana Devnet · Anchor",
-                    sub: "Token-2022 8단계 + Rust 볼트",
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setActiveTab(item.id)}
-                      className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left transition ${
-                        active
-                          ? "bg-[#191F28] text-white"
-                          : "text-[#4E5968] hover:bg-[#F2F4F6]"
-                      }`}
-                    >
-                      <Icon
-                        className={`h-4 w-4 shrink-0 ${
-                          active ? "text-[#03B26C]" : "text-[#8B95A1]"
-                        }`}
-                      />
-                      <div className="min-w-0">
-                        <div className="truncate text-[12.5px] font-bold">{item.title}</div>
-                        <div
-                          className={`truncate text-[10.5px] ${
-                            active ? "text-white/65" : "text-[#8B95A1]"
-                          }`}
-                        >
-                          {item.sub}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </nav>
-
-              {/* Compliance Pill Box */}
-              <div className="hidden rounded-[16px] border border-[#E5E8EB] bg-white p-3.5 text-[11px] leading-[1.55] text-[#6B7684] lg:block">
-                <div className="flex items-center gap-1.5 font-bold text-[#191F28]">
-                  <Shield className="h-3.5 w-3.5 text-[#03B26C]" />
-                  관할·위험 고지
-                </div>
-                <p className="mt-1.5">
-                  글로벌 솔라나 레일은 <strong>비미국·비한국 KYC 지갑 전용</strong>입니다. 원금은
-                  만기에 돌려받는 구조이며 담보·발행 신용위험이 존재하고 예금자보호 대상이 아닙니다.
-                </p>
-              </div>
-            </aside>
-
-            {/* MAIN CONTENT AREA */}
-            <div className="min-w-0 space-y-5 lg:col-span-9 xl:col-span-10">
-              {/* QUICK 7-MARKET STRIP (Always 1-click access to Busan 전체 + 아파트 5 + 상가/오피스 2) */}
-              <div className="flex items-center gap-2 overflow-x-auto rounded-[16px] border border-[#E5E8EB] bg-white px-3 py-2">
-                <span className="shrink-0 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#8B95A1]">
-                  BUSAN MARKETS (7)
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {markets.map((m) => {
-                    const isSel = m.marketId === selectedMarketId;
-                    const comm = m.assetCategory !== "RESIDENTIAL";
-                    return (
-                      <button
-                        key={m.marketId}
-                        disabled={busy}
-                        onClick={() => handleSelectMarket(m.marketId)}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-2.5 py-1.5 text-[11.5px] font-bold transition ${
-                          isSel
-                            ? "border-[#191F28] bg-[#191F28] text-white"
-                            : "border-[#E5E8EB] bg-[#F9FAFB] text-[#4E5968] hover:bg-[#F2F4F6]"
-                        }`}
-                      >
-                        {comm ? (
-                          <Store
-                            className={`h-3 w-3 ${isSel ? "text-[#FE9800]" : "text-[#5F1985]"}`}
-                          />
-                        ) : null}
-                        <span>{m.shortLabel}</span>
-                        <span
-                          className={`font-mono text-[10.5px] ${
-                            isSel ? "text-[#03B26C]" : "text-[#8B95A1]"
-                          }`}
-                        >
-                          {fmtSigned(m.clearingKPct)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  onClick={() => setActiveTab("BUSAN_MAP")}
-                  className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-[9px] bg-[#03B26C]/12 px-2.5 py-1.5 text-[11.5px] font-bold text-[#027A48] hover:bg-[#03B26C]/20"
-                >
-                  <MapIcon className="h-3.5 w-3.5" />
-                  지도·선도곡선
-                </button>
-              </div>
-
-              {/* TOP LIVE KPI STRIP */}
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <div className="rounded-[18px] border border-[#E5E8EB] bg-white p-4">
-                  <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#8B95A1]">
-                    <span>{state.shortLabel} 기준선 (K*)</span>
-                    <span className="font-mono text-[10px] text-[#03B26C]">
-                      {fmtSigned(state.bandMinPct)}~{fmtSigned(state.bandMaxPct)}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-baseline gap-2">
-                    <span className="font-mono text-[26px] font-bold tabular-nums text-[#191F28]">
-                      {fmtSigned(liveK)}
-                    </span>
-                    <span className="text-[11px] text-[#6B7684]">공모 밴드 최대매칭</span>
-                  </div>
-                </div>
-
-                <div className="rounded-[18px] border border-[#E5E8EB] bg-white p-4">
-                  <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#8B95A1]">
-                    <span>1:1 매칭 풀 규모</span>
-                    <span className="font-mono text-[10px] text-[#4E5968]">
-                      {state.orders.length}건 주문
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-baseline gap-2">
-                    <span className="font-mono text-[26px] font-bold tabular-nums text-[#191F28]">
-                      {formatKrwMan(state.clearing.totalMatchedKrw)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="rounded-[18px] border border-[#E5E8EB] bg-white p-4">
-                  <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#8B95A1]">
-                    <span>양측 안분 체결률</span>
-                    <span className="font-mono text-[10px] text-[#4E5968]">
-                      자동취소 {state.clearing.autoCancelledCount}건
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-baseline gap-3 font-mono text-[20px] font-bold tabular-nums">
-                    <span className="text-[#F04452]">▲ {state.clearing.upFillRatePct}%</span>
-                    <span className="text-[#D1D6DB]">/</span>
-                    <span className="text-[#3182F6]">▼ {state.clearing.downFillRatePct}%</span>
-                  </div>
-                </div>
-
-                <div className="rounded-[18px] border border-[#E5E8EB] bg-[#191F28] p-4 text-white">
-                  <div className="flex items-center justify-between font-mono text-[10.5px] font-bold text-[#03B26C]">
-                    <span>BIGINT CONSERVATION</span>
-                    <span>{state.pausedOnchain ? "⏸ PAUSED" : "● ACTIVE"}</span>
-                  </div>
-                  <div className="mt-1.5 font-mono text-[18px] font-bold tabular-nums">
-                    ▲ + ▼ = 연 6.75%
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-white/65">
-                    발행사 방향 위험 0원 · SHA {state.clearing.inputSha256.slice(0, 10)}
-                  </div>
-                </div>
-              </div>
-
-              {/* ==================== TAB 0: BUSAN DISTRICT MAP + FORWARD CURVE + ORACLE GATE ==================== */}
-              {activeTab === "BUSAN_MAP" && (
-                <div className="space-y-5">
-                  <BusanDistrictMap
-                    markets={markets}
-                    selectedMarketId={selectedMarketId}
-                    onSelectMarket={(mid) => handleSelectMarket(mid)}
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#191F28]/15 bg-[#191F28] px-5 py-3.5 text-white">
-                    <div className="text-[13px]">
-                      현재 선택된 마켓:{" "}
-                      <strong className="text-[#03B26C]">{state.title}</strong> (기준선{" "}
-                      <span className="font-mono font-bold">{fmtSigned(liveK)}</span> · {state.oracleTier})
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => setActiveTab("ORDERBOOK")}
-                        className="inline-flex items-center gap-1.5 rounded-[10px] bg-white px-3.5 py-2 text-[12px] font-bold text-[#191F28] hover:bg-[#F2F4F6]"
-                      >
-                        이 마켓 오더북 열기
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() => setWizardOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#03B26C] px-3.5 py-2 text-[12px] font-bold text-white hover:bg-[#029459]"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        내 상황에 맞는 회차 찾기
-                      </button>
-                    </div>
-                  </div>
-                  <ForwardCurvePanel
-                    markets={markets}
-                    selectedMarketId={selectedMarketId}
-                    onSelectMarket={(mid) => handleSelectMarket(mid)}
-                  />
-                </div>
-              )}
-
-              {/* ==================== TAB 1: LIVE ORDERBOOK & CLEARING ENGINE ==================== */}
-              {activeTab === "ORDERBOOK" && (
-                <div className="grid gap-5 xl:grid-cols-12">
-                  {/* Left 5 cols: Real Order Entry Form */}
-                  <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5 xl:col-span-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <h2 className="text-[17px] font-bold text-[#191F28]">
-                          {state.shortLabel} 청약 주문 입력
-                        </h2>
-                        <p className="text-[12px] text-[#8B95A1]">
-                          주문 제출 시 서버 청산 엔진이 기준선 K*를 즉시 재계산합니다.
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-[#F2F4F6] px-2.5 py-1 font-mono text-[10.5px] font-bold text-[#4E5968]">
-                        POST /api/orders
+            {/* ==================== TAB 2: LIVE ORDERBOOK & ELASTIC CLEARING ENGINE ==================== */}
+            {activeTab === "ORDERBOOK" && (
+              <div className="space-y-6">
+                {/* Sleek 4-Metric Telemetry Strip */}
+                <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+                  <div className="glass-panel rounded-[16px] p-4">
+                    <div className="flex items-center justify-between text-[11.5px] text-[#94A3B8]">
+                      <span>{state.shortLabel} 기준선 (K*)</span>
+                      <span className="font-mono text-[10.5px] text-[#70FFC0]">
+                        {fmtSigned(state.bandMinPct)}~{fmtSigned(state.bandMaxPct)}
                       </span>
                     </div>
-
-                    <form onSubmit={handleSubmitOrder} className="mt-4 space-y-4">
-                      {/* Equal-weight UP / DOWN Selector */}
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOrderSide("UP");
-                            setOrderCancelLimit(
-                              Math.min(state.bandMaxPct, Number((liveK + 1.0).toFixed(1)))
-                            );
-                          }}
-                          className={`rounded-[14px] border-2 p-3.5 text-left transition ${
-                            orderSide === "UP"
-                              ? "border-[#F04452] bg-[#F04452]/[0.05]"
-                              : "border-[#E5E8EB] bg-[#F9FAFB]"
-                          }`}
-                        >
-                          <div className="text-[14px] font-bold text-[#F04452]">▲ 오름 쪽</div>
-                          <div className="mt-0.5 text-[11.5px] text-[#4E5968]">
-                            기준선보다 더 오르면 이자 최대 6.75%
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOrderSide("DOWN");
-                            setOrderCancelLimit(
-                              Math.max(state.bandMinPct, Number((liveK - 1.0).toFixed(1)))
-                            );
-                          }}
-                          className={`rounded-[14px] border-2 p-3.5 text-left transition ${
-                            orderSide === "DOWN"
-                              ? "border-[#3182F6] bg-[#3182F6]/[0.05]"
-                              : "border-[#E5E8EB] bg-[#F9FAFB]"
-                          }`}
-                        >
-                          <div className="text-[14px] font-bold text-[#3182F6]">▼ 내림 쪽</div>
-                          <div className="mt-0.5 text-[11.5px] text-[#4E5968]">
-                            주춤·하락하면 이자 최대 6.75%
-                          </div>
-                        </button>
-                      </div>
-
-                      {/* Participant Name + Amount */}
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="text-[11.5px] font-semibold text-[#4E5968]">
-                            참여자 라벨
-                          </label>
-                          <input
-                            type="text"
-                            value={orderParticipant}
-                            onChange={(e) => setOrderParticipant(e.target.value)}
-                            className="mt-1 w-full rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-3 py-2 text-[13px] font-semibold focus:border-[#191F28] focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11.5px] font-semibold text-[#4E5968]">
-                            예치 원금 (만 원)
-                          </label>
-                          <input
-                            type="number"
-                            min={100}
-                            max={50000}
-                            step={100}
-                            value={orderAmount}
-                            onChange={(e) => setOrderAmount(Number(e.target.value))}
-                            className="mt-1 w-full rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-3 py-2 font-mono text-[13px] font-bold focus:border-[#191F28] focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Quick amount chips */}
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {[1000, 3000, 5000, 10000].map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            onClick={() => setOrderAmount(v)}
-                            className={`rounded-[9px] py-1.5 font-mono text-[11.5px] font-bold transition ${
-                              orderAmount === v
-                                ? "bg-[#191F28] text-white"
-                                : "bg-[#F2F4F6] text-[#4E5968] hover:bg-[#E5E8EB]"
-                            }`}
-                          >
-                            {formatKrwMan(v)}
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Auto Cancel Toggle */}
-                      <div className="rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5">
-                        <label className="flex cursor-pointer items-center justify-between">
-                          <span className="text-[12.5px] font-bold text-[#191F28]">
-                            기준선 조건 초과 시 자동 취소·환불
-                          </span>
-                          <input
-                            type="checkbox"
-                            checked={orderCancelEnabled}
-                            onChange={(e) => setOrderCancelEnabled(e.target.checked)}
-                            className="h-4 w-4 accent-[#191F28]"
-                          />
-                        </label>
-                        {orderCancelEnabled && (
-                          <div className="mt-2.5">
-                            <div className="flex items-center justify-between text-[11.5px]">
-                              <span className="text-[#6B7684]">
-                                {orderSide === "UP"
-                                  ? "확정 기준선이 이 값보다 높으면 취소"
-                                  : "확정 기준선이 이 값보다 낮으면 취소"}
-                              </span>
-                              <span className="font-mono font-bold text-[#191F28]">
-                                {fmtSigned(orderCancelLimit)}
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min={state.bandMinPct}
-                              max={state.bandMaxPct}
-                              step={0.1}
-                              value={orderCancelLimit}
-                              onChange={(e) => setOrderCancelLimit(Number(e.target.value))}
-                              className="mt-1.5 w-full"
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* KYC Wallet Test Selector */}
-                      <div className="flex items-center justify-between rounded-[12px] border border-[#E5E8EB] px-3.5 py-2.5">
-                        <div className="text-[12px] font-semibold text-[#4E5968]">지갑 KYC 상태</div>
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setOrderKycMode(true)}
-                            className={`rounded-[8px] px-2.5 py-1 text-[11px] font-bold ${
-                              orderKycMode
-                                ? "bg-[#03B26C]/15 text-[#03B26C]"
-                                : "bg-[#F2F4F6] text-[#8B95A1]"
-                            }`}
-                          >
-                            KYC 통과 ✓
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setOrderKycMode(false)}
-                            className={`rounded-[8px] px-2.5 py-1 text-[11px] font-bold ${
-                              !orderKycMode
-                                ? "bg-[#F04452]/15 text-[#F04452]"
-                                : "bg-[#F2F4F6] text-[#8B95A1]"
-                            }`}
-                          >
-                            비KYC 차단 테스트(0x11)
-                          </button>
-                        </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={busy || state.phase !== "OPEN"}
-                        className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-[#191F28] py-3 text-[13.5px] font-bold text-white transition hover:bg-[#333D4B] disabled:opacity-45"
-                      >
-                        <Plus className="h-4 w-4" />
-                        {state.phase !== "OPEN"
-                          ? "모집 마감됨 (상단 초기화로 재시작)"
-                          : orderKycMode
-                          ? `${orderSide === "UP" ? "▲ 오름" : "▼ 내림"} ${formatKrwMan(
-                              orderAmount
-                            )} 오더북 제출`
-                          : "비KYC 지갑 발행 시도 → 0x11 차단 검증"}
-                      </button>
-                    </form>
-
-                    {/* Anchor LP Injection Button + Next Step CTA */}
-                    <div className="mt-4 grid gap-2 border-t border-[#F2F4F6] pt-4 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        disabled={busy || state.phase !== "OPEN"}
-                        onClick={handleInjectAnchor}
-                        className="flex items-center justify-center gap-1.5 rounded-[11px] border border-[#3182F6]/35 bg-[#3182F6]/[0.06] px-3 py-2.5 text-[12px] font-bold text-[#3182F6] transition hover:bg-[#3182F6]/12 disabled:opacity-45"
-                      >
-                        <Zap className="h-3.5 w-3.5" />+ 기관 캐리 앵커 4,500만 유입
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("LIFECYCLE")}
-                        className="flex items-center justify-center gap-1.5 rounded-[11px] border border-[#E5E8EB] bg-[#F9FAFB] px-3 py-2.5 text-[12px] font-bold text-[#191F28] transition hover:bg-[#F2F4F6]"
-                      >
-                        마감 · 일시정지 · 정산 실행
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                    <div className="mt-1.5 flex items-baseline gap-2">
+                      <span className="font-mono text-[26px] font-semibold tabular-nums text-[#F1F5F9]">
+                        {fmtSigned(liveK)}
+                      </span>
+                      <span className="text-[11px] text-[#64748B]">최대 1:1 매칭점</span>
                     </div>
                   </div>
 
-                  {/* Right 7 cols: Band Clearing Chart + Live Orderbook Table */}
-                  <div className="min-w-0 space-y-5 xl:col-span-7">
-                    {/* Chart Card */}
-                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5">
+                  <div className="glass-panel rounded-[16px] p-4">
+                    <div className="flex items-center justify-between text-[11.5px] text-[#94A3B8]">
+                      <span>1:1 매칭 풀 규모</span>
+                      <span className="font-mono text-[10.5px] text-[#64748B]">
+                        {state.orders.length}건 주문
+                      </span>
+                    </div>
+                    <div className="mt-1.5 font-mono text-[26px] font-semibold tabular-nums text-[#F1F5F9]">
+                      {formatKrwMan(state.clearing.totalMatchedKrw)}
+                    </div>
+                  </div>
+
+                  <div className="glass-panel rounded-[16px] p-4">
+                    <div className="flex items-center justify-between text-[11.5px] text-[#94A3B8]">
+                      <span>양측 안분 체결률</span>
+                      <span className="font-mono text-[10.5px] text-[#64748B]">
+                        자동취소 {state.clearing.autoCancelledCount}건
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-baseline gap-2.5 font-mono text-[21px] font-semibold tabular-nums">
+                      <span className="text-[#70FFC0]">▲ {state.clearing.upFillRatePct}%</span>
+                      <span className="text-white/20">/</span>
+                      <span className="text-[#AAC7FF]">▼ {state.clearing.downFillRatePct}%</span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[16px] border border-[#10E5A0]/30 bg-[#10E5A0]/[0.07] p-4">
+                    <div className="flex items-center justify-between font-mono text-[10.5px] font-semibold text-[#70FFC0]">
+                      <span>BIGINT CONSERVATION</span>
+                      <span>{state.pausedOnchain ? "⏸ PAUSED" : "● ACTIVE"}</span>
+                    </div>
+                    <div className="mt-1.5 font-mono text-[19px] font-semibold tabular-nums text-[#F1F5F9]">
+                      ▲ + ▼ = 연 6.75%
+                    </div>
+                    <div className="mt-0.5 font-mono text-[10.5px] text-[#94A3B8]">
+                      방향 위험 0원 · SHA {state.clearing.inputSha256.slice(0, 10)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Split Order Entry + Clearing Curve & Live Ledger */}
+                <div className="grid gap-6 xl:grid-cols-12">
+                  <div className="xl:col-span-5">{renderSubscriptionTicket(false)}</div>
+
+                  <div className="min-w-0 space-y-6 xl:col-span-7">
+                    <div className="glass-panel rounded-[20px] p-5 md:p-6">
                       <BandClearingChart
                         clearing={state.clearing}
                         bandMinPct={state.bandMinPct}
                         bandMaxPct={state.bandMaxPct}
                       />
-                      <div className="mt-3 grid grid-cols-3 gap-2 rounded-[12px] bg-[#F9FAFB] p-3 text-center text-[11.5px]">
+                      <div className="mt-4 grid grid-cols-3 gap-3 rounded-[12px] border border-white/[0.06] bg-[#070A11] p-3.5 text-center">
                         <div>
-                          <div className="text-[#8B95A1]">유효 오름 수요</div>
-                          <div className="font-mono font-bold text-[#F04452]">
+                          <div className="text-[11px] text-[#94A3B8]">유효 오름 수요</div>
+                          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-[#70FFC0]">
                             {formatKrwMan(state.clearing.eligibleUpKrw)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[#8B95A1]">유효 내림 수요</div>
-                          <div className="font-mono font-bold text-[#3182F6]">
+                          <div className="text-[11px] text-[#94A3B8]">유효 내림 수요</div>
+                          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-[#AAC7FF]">
                             {formatKrwMan(state.clearing.eligibleDownKrw)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[#8B95A1]">한쪽 1:1 최대 매칭</div>
-                          <div className="font-mono font-bold text-[#03B26C]">
+                          <div className="text-[11px] text-[#94A3B8]">한쪽 1:1 최대 매칭</div>
+                          <div className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-[#F1F5F9]">
                             {formatKrwMan(state.clearing.matchedPerSideKrw)}
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Live Orderbook & Allocation Table */}
-                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    {/* Live Orderbook Table */}
+                    <div className="glass-panel rounded-[20px] p-5 md:p-6">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h3 className="text-[15px] font-bold text-[#191F28]">
+                          <h3 className="text-[15.5px] font-semibold text-[#F1F5F9]">
                             {state.shortLabel} 실시간 청약 오더북 &amp; 안분 배정
                           </h3>
-                          <p className="text-[11.5px] text-[#8B95A1]">
+                          <p className="mt-0.5 text-[11.5px] text-[#64748B]">
                             기초 지수: {state.indexName} (데모 가정치) · 기준선 {fmtSigned(liveK)}
                           </p>
                         </div>
-                        <span className="font-mono text-[11px] font-semibold text-[#8B95A1]">
+                        <span className="font-mono text-[11px] text-[#94A3B8]">
                           총 {state.orders.length}건 · 모집 중 철회 불가
                         </span>
                       </div>
@@ -1214,61 +1184,64 @@ export default function EaveWorkspaceApp({
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-[12px]">
                           <thead>
-                            <tr className="border-b border-[#E5E8EB] text-[11px] font-semibold text-[#8B95A1]">
-                              <th className="py-2 pr-3">참여자</th>
-                              <th className="py-2 pr-3">방향</th>
-                              <th className="py-2 pr-3 text-right">신청금</th>
-                              <th className="py-2 pr-3">취소 조건</th>
-                              <th className="py-2 pr-3 text-right">예상 배정</th>
-                              <th className="py-2 pr-3 text-right">초과 환불</th>
-                              <th className="py-2 text-right">상태</th>
+                            <tr className="border-b border-white/[0.07] font-mono text-[10.5px] uppercase tracking-[0.04em] text-[#64748B]">
+                              <th className="py-2.5 pr-3">참여자</th>
+                              <th className="py-2.5 pr-3">방향</th>
+                              <th className="py-2.5 pr-3 text-right">신청금</th>
+                              <th className="py-2.5 pr-3">취소 조건</th>
+                              <th className="py-2.5 pr-3 text-right">예상 배정</th>
+                              <th className="py-2.5 pr-3 text-right">초과 환불</th>
+                              <th className="py-2.5 text-right">상태</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#F2F4F6]">
+                          <tbody className="divide-y divide-white/[0.04]">
                             {state.clearing.allocations.map((al) => {
                               const ord = state.orders.find((o) => o.id === al.orderId);
                               return (
-                                <tr key={al.orderId} className="hover:bg-[#F9FAFB]">
-                                  <td className="py-2.5 pr-3">
-                                    <div className="font-semibold text-[#191F28]">
+                                <tr
+                                  key={al.orderId}
+                                  className="transition-colors hover:bg-white/[0.02]"
+                                >
+                                  <td className="py-3 pr-3">
+                                    <div className="font-medium text-[#F1F5F9]">
                                       {al.participant}
                                     </div>
-                                    <div className="font-mono text-[10px] text-[#8B95A1]">
+                                    <div className="font-mono text-[10px] text-[#64748B]">
                                       {al.orderId} · {al.role === "ANCHOR_LP" ? "기관 앵커" : "개인"}
                                     </div>
                                   </td>
-                                  <td className="py-2.5 pr-3 font-bold">
+                                  <td className="py-3 pr-3 font-semibold">
                                     <span
                                       className={
-                                        al.side === "UP" ? "text-[#F04452]" : "text-[#3182F6]"
+                                        al.side === "UP" ? "text-[#70FFC0]" : "text-[#AAC7FF]"
                                       }
                                     >
                                       {al.side === "UP" ? "▲ 오름" : "▼ 내림"}
                                     </span>
                                   </td>
-                                  <td className="py-2.5 pr-3 text-right font-mono font-semibold tabular-nums">
+                                  <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#CBD5E1]">
                                     {al.requestedKrw.toLocaleString()}만
                                   </td>
-                                  <td className="py-2.5 pr-3 font-mono text-[11px] text-[#6B7684]">
+                                  <td className="py-3 pr-3 font-mono text-[11px] text-[#94A3B8]">
                                     {ord?.cancelEnabled
                                       ? ord.side === "UP"
                                         ? `K* ≤ ${fmtSigned(ord.cancelLimitPct)}`
                                         : `K* ≥ ${fmtSigned(ord.cancelLimitPct)}`
                                       : "제한 없음"}
                                   </td>
-                                  <td className="py-2.5 pr-3 text-right font-mono font-bold tabular-nums text-[#191F28]">
+                                  <td className="py-3 pr-3 text-right font-mono font-semibold tabular-nums text-[#F1F5F9]">
                                     {al.allocatedKrw.toLocaleString()}만
                                   </td>
-                                  <td className="py-2.5 pr-3 text-right font-mono tabular-nums text-[#6B7684]">
+                                  <td className="py-3 pr-3 text-right font-mono tabular-nums text-[#64748B]">
                                     {al.refundedKrw.toLocaleString()}만
                                   </td>
-                                  <td className="py-2.5 text-right">
+                                  <td className="py-3 text-right">
                                     {al.status === "ALLOCATED" ? (
-                                      <span className="rounded-full bg-[#03B26C]/12 px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#03B26C]">
+                                      <span className="rounded-full border border-[#10E5A0]/30 bg-[#10E5A0]/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#70FFC0]">
                                         배정 {al.fillRatePct}%
                                       </span>
                                     ) : (
-                                      <span className="rounded-full bg-[#FE9800]/15 px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#D97706]">
+                                      <span className="rounded-full border border-[#F5B942]/35 bg-[#F5B942]/12 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#F5B942]">
                                         자동취소
                                       </span>
                                     )}
@@ -1282,774 +1255,837 @@ export default function EaveWorkspaceApp({
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              {/* ==================== TAB 2: 5-SEC SIMULATOR & 5 RULES ==================== */}
-              {activeTab === "SIMULATOR" && (
-                <div className="grid gap-5 xl:grid-cols-12">
-                  {/* Left 5 cols: Controls + Conservation Box + Waitlist */}
-                  <div className="space-y-4 xl:col-span-5">
-                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5">
-                      <div className="flex items-center justify-between">
-                        <div className="inline-flex rounded-[10px] bg-[#F2F4F6] p-1">
-                          <button
-                            onClick={() => setSimSide("UP")}
-                            className={`rounded-[8px] px-3 py-1.5 text-[12px] font-bold ${
-                              simSide === "UP"
-                                ? "bg-white text-[#F04452] shadow-sm"
-                                : "text-[#6B7684]"
-                            }`}
-                          >
-                            ▲ 오름 쪽
-                          </button>
-                          <button
-                            onClick={() => setSimSide("DOWN")}
-                            className={`rounded-[8px] px-3 py-1.5 text-[12px] font-bold ${
-                              simSide === "DOWN"
-                                ? "bg-white text-[#3182F6] shadow-sm"
-                                : "text-[#6B7684]"
-                            }`}
-                          >
-                            ▼ 내림 쪽
-                          </button>
-                        </div>
-                        <span className="font-mono text-[11.5px] font-bold text-[#03B26C]">
-                          {state.shortLabel} K* {fmtSigned(liveK)}
-                        </span>
-                      </div>
-
-                      <div className="mt-5">
-                        <div className="flex justify-between text-[12.5px] font-semibold text-[#4E5968]">
-                          <span>예치 원금 (1년 만기)</span>
-                          <span className="font-mono text-[18px] font-bold text-[#191F28]">
-                            {formatKrwMan(simAmount)}
-                          </span>
-                        </div>
-                        <div className="mt-2 grid grid-cols-4 gap-1.5">
-                          {[500, 1000, 3000, 5000].map((v) => (
-                            <button
-                              key={v}
-                              onClick={() => setSimAmount(v)}
-                              className={`rounded-[9px] py-1.5 font-mono text-[12px] font-bold ${
-                                simAmount === v
-                                  ? "bg-[#191F28] text-white"
-                                  : "bg-[#F2F4F6] text-[#4E5968]"
-                              }`}
-                            >
-                              {formatKrwMan(v)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="mt-5">
-                        <div className="flex items-center justify-between text-[12.5px]">
-                          <span className="font-semibold text-[#4E5968]">
-                            1년 뒤 {state.shortLabel} 지수 변화
-                          </span>
-                          <span
-                            className={`rounded-md px-2 py-0.5 font-mono text-[13px] font-bold ${
-                              simChangePct >= 0
-                                ? "bg-[#F04452]/10 text-[#F04452]"
-                                : "bg-[#3182F6]/10 text-[#3182F6]"
-                            }`}
-                          >
-                            {fmtSigned(simChangePct)}
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min={-14}
-                          max={15}
-                          step={0.1}
-                          value={simChangePct}
-                          onChange={(e) => setSimChangePct(Number(e.target.value))}
-                          className="mt-2 w-full"
-                        />
-                        <div className="mt-1 flex justify-between font-mono text-[10.5px] text-[#8B95A1]">
-                          <span>-14% 하락</span>
-                          <span>기준 {fmtSigned(liveK)}</span>
-                          <span>+15% 상승</span>
-                        </div>
-                      </div>
-
-                      {/* Real-time conservation bar */}
-                      <div className="mt-5 rounded-[14px] bg-[#191F28] p-4 text-white">
-                        <div className="flex items-center justify-between font-mono text-[10.5px] text-[#03B26C]">
-                          <span>풀 보존 항등식 (발행사 위험 0원)</span>
-                          <span>오차 0.000000</span>
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between font-mono text-[13px] font-bold">
-                          <span className="text-[#F04452]">
-                            ▲ 오름 {simPayoff.upRatePct.toFixed(2)}%
-                          </span>
-                          <span className="text-white/40">+</span>
-                          <span className="text-[#3182F6]">
-                            ▼ 내림 {simPayoff.downRatePct.toFixed(2)}%
-                          </span>
-                          <span className="text-white/40">=</span>
-                          <span>{(simRate + simOtherRate).toFixed(2)}%</span>
-                        </div>
-                      </div>
-
-                      {/* Server-backed Waitlist Capture */}
-                      <form
-                        onSubmit={handleWaitlistSubmit}
-                        className="mt-4 border-t border-[#F2F4F6] pt-4"
+            {/* ==================== TAB 3: 5-SECOND PAYOFF SIMULATOR (Stitch Screen 2 Craft) ==================== */}
+            {activeTab === "SIMULATOR" && (
+              <div className="grid items-start gap-8 lg:grid-cols-12">
+                {/* Left 7 Cols: High-Contrast Display Readout + Precision Payoff Curve + Slider + 3 Honest Tiles */}
+                <section className="space-y-6 lg:col-span-7">
+                  {/* Hero Readout */}
+                  <div className="space-y-2.5">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#10E5A0]/30 bg-[#10E5A0]/10 px-3 py-0.5 font-mono text-[11px] font-semibold text-[#70FFC0]">
+                      5-SECOND PAYOFF SIMULATOR · {state.shortLabel} 1Y 코호트
+                    </div>
+                    <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+                      <h1 className="font-mono text-[38px] font-semibold tracking-[-0.03em] tabular-nums text-[#F1F5F9] sm:text-[48px]">
+                        {formatKrwMan(Math.round(simTotalMan))}
+                      </h1>
+                      <span className="text-[28px] text-white/25">·</span>
+                      <span
+                        className={`font-mono text-[34px] font-semibold tracking-[-0.03em] tabular-nums sm:text-[44px] ${
+                          simSide === "UP"
+                            ? "text-[#10E5A0] ambient-emerald-text"
+                            : "text-[#5B9BFF] ambient-blue-text"
+                        }`}
                       >
-                        <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#4E5968]">
-                          <span>부산 1회차 출시 알림 (실제 청약 아님)</span>
-                          <span className="font-mono text-[#03B26C]">현재 {waitlistCount}명 대기</span>
-                        </div>
-                        <div className="mt-2 flex gap-2">
-                          <input
-                            type="email"
-                            required
-                            placeholder="출시 알림 받을 이메일"
-                            value={waitlistEmail}
-                            onChange={(e) => setWaitlistEmail(e.target.value)}
-                            className="flex-1 rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-3 py-2 text-[12.5px] focus:border-[#191F28] focus:bg-white focus:outline-none"
-                          />
-                          <button
-                            type="submit"
-                            className="rounded-[10px] bg-[#191F28] px-4 py-2 text-[12.5px] font-bold text-white hover:bg-[#333D4B]"
-                          >
-                            알림 등록
-                          </button>
-                        </div>
-                        {waitlistMsg && (
-                          <p className="mt-1.5 text-[11.5px] font-semibold text-[#03B26C]">
-                            {waitlistMsg}
-                          </p>
-                        )}
-                      </form>
+                        연 {simRate.toFixed(2)}%
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-[13.5px] text-[#94A3B8]">
+                      <span>
+                        1금융권 예금 세후 {bankAfterTaxPct.toFixed(2)}% (+{bankInterestMan.toFixed(1)}만 원)
+                      </span>
+                      <span className="text-white/20">•</span>
+                      <span
+                        className={`font-mono font-medium tabular-nums ${
+                          bankSpread >= 0 ? "text-[#70FFC0]" : "text-[#94A3B8]"
+                        }`}
+                      >
+                        {bankSpread >= 0
+                          ? `+${bankSpread.toFixed(2)}%p 초과 (+${simInterestMan.toFixed(1)}만 원 세전)`
+                          : `${bankSpread.toFixed(2)}%p (이자 ${simInterestMan.toFixed(1)}만 원 · 원금 만기 반환)`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Payoff Curve Glass Card */}
+                  <div className="glass-panel rounded-[20px] p-5 md:p-6">
+                    <PayoffChart
+                      side={simSide === "UP" ? "up" : "down"}
+                      clearingK={liveK}
+                      houseReturn={simChangePct}
+                    />
+                  </div>
+
+                  {/* Interactive Index Slider Card */}
+                  <div className="glass-panel rounded-[20px] p-5 md:p-6">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="sim-index-slider"
+                        className="text-[14px] font-medium text-[#F1F5F9]"
+                      >
+                        1년 뒤 {state.shortLabel} 지수 변동률
+                      </label>
+                      <span
+                        className={`rounded-full border px-3 py-1 font-mono text-[13px] font-semibold tabular-nums ${
+                          simChangePct >= liveK
+                            ? "border-[#10E5A0]/40 bg-[#10E5A0]/12 text-[#70FFC0]"
+                            : "border-[#5B9BFF]/40 bg-[#5B9BFF]/12 text-[#AAC7FF]"
+                        }`}
+                      >
+                        {fmtSigned(simChangePct)}
+                      </span>
+                    </div>
+                    <div className="mt-4">
+                      <input
+                        id="sim-index-slider"
+                        type="range"
+                        min={-14}
+                        max={15}
+                        step={0.1}
+                        value={simChangePct}
+                        onChange={(e) => setSimChangePct(Number(e.target.value))}
+                        className={`${simSide === "UP" ? "eave-slider" : "eave-slider-blue"} w-full`}
+                      />
+                      <div className="mt-2.5 flex justify-between font-mono text-[11px] text-[#64748B] tabular-nums">
+                        <span>-14% 하락</span>
+                        <span>0%</span>
+                        <span className="text-[#70FFC0]">K* {fmtSigned(liveK)}</span>
+                        <span>+15% 상승</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3 Honest Range Stat Tiles (Stitch Screen 2 Bottom) */}
+                  <div className="grid gap-3.5 sm:grid-cols-3">
+                    <div className="glass-panel rounded-[16px] p-5">
+                      <div className="text-[12px] text-[#94A3B8]">
+                        최저 수익률 (확률 약 {simStats.zeroProbPct.toFixed(1)}%)
+                      </div>
+                      <div className="mt-1.5 font-mono text-[24px] font-semibold tabular-nums text-[#F1F5F9]">
+                        0.00%
+                      </div>
+                      <div className="mt-1 text-[11.5px] text-[#64748B]">
+                        이자 바닥 0 · 원금 만기 반환
+                      </div>
+                    </div>
+                    <div className="glass-panel rounded-[16px] border-[#10E5A0]/25 p-5">
+                      <div className="text-[12px] text-[#94A3B8]">기대 수익률 (변동성 6%)</div>
+                      <div className="mt-1.5 font-mono text-[24px] font-semibold tabular-nums text-[#70FFC0]">
+                        {simStats.expectedYieldPct.toFixed(2)}%
+                      </div>
+                      <div className="mt-1 text-[11.5px] text-[#64748B]">
+                        발생 이자의 10% 차감 후
+                      </div>
+                    </div>
+                    <div className="glass-panel rounded-[16px] p-5">
+                      <div className="text-[12px] text-[#94A3B8]">
+                        최대 수익률 (확률 약 {simStats.maxProbPct.toFixed(1)}%)
+                      </div>
+                      <div className="mt-1.5 font-mono text-[24px] font-semibold tabular-nums text-[#F1F5F9]">
+                        {(HAEUNDAE_COHORT.netYieldPct * 2).toFixed(2)}%
+                      </div>
+                      <div className="mt-1 text-[11.5px] text-[#64748B]">
+                        기준선 ±10%p 도달 시
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="rounded-[14px] border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-[11.5px] leading-[1.6] text-[#94A3B8]">
+                    · 기대값으로는 국채(3.75%)보다 조금 낮을 수 있으며,{" "}
+                    <strong className="text-[#E1E2EA]">발생 이자의 10%가 지수 연동 비용</strong>
+                    입니다.
+                    <br />· 만기에 원금을 돌려받는 구조이며 담보 국채·발행사 신용위험이 존재하고,
+                    예금자보호 대상이 아닙니다.
+                  </p>
+                </section>
+
+                {/* Right 5 Cols: Position Controls + Conservation Identity + Nano Banana 3 Vault Visual + 5 Rules + Waitlist */}
+                <aside className="space-y-5 lg:col-span-5">
+                  <div className="glass-panel space-y-5 rounded-[20px] p-5">
+                    {/* Side & Amount Selector */}
+                    <div className="grid grid-cols-2 gap-1.5 rounded-[11px] border border-white/[0.08] bg-[#06080D] p-1">
+                      <button
+                        type="button"
+                        onClick={() => setSimSide("UP")}
+                        className={`rounded-[8px] py-2 text-[12.5px] font-semibold transition ${
+                          simSide === "UP"
+                            ? "border border-[#10E5A0]/45 bg-[#10E5A0]/15 text-[#70FFC0]"
+                            : "text-[#94A3B8] hover:text-white"
+                        }`}
+                      >
+                        ▲ 오름 쪽
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSimSide("DOWN")}
+                        className={`rounded-[8px] py-2 text-[12.5px] font-semibold transition ${
+                          simSide === "DOWN"
+                            ? "border border-[#5B9BFF]/50 bg-[#5B9BFF]/18 text-[#AAC7FF]"
+                            : "text-[#94A3B8] hover:text-white"
+                        }`}
+                      >
+                        ▼ 내림 쪽
+                      </button>
                     </div>
 
-                    {/* 5 Rules Accordion */}
-                    <div className="overflow-hidden rounded-[20px] border border-[#E5E8EB] bg-white">
-                      <div className="relative h-24 w-full">
-                        <img
-                          src="/images/architecture-eave.jpg"
-                          alt="처마 건축 구조"
-                          className="h-full w-full object-cover"
+                    <div>
+                      <div className="flex items-center justify-between text-[12px] text-[#94A3B8]">
+                        <span>예치 원금 (1년 만기)</span>
+                        <span className="font-mono text-[16px] font-semibold tabular-nums text-[#F1F5F9]">
+                          {formatKrwMan(simAmount)}
+                        </span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-4 gap-1.5">
+                        {[500, 1000, 3000, 5000].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => setSimAmount(v)}
+                            className={`rounded-[9px] border py-1.5 font-mono text-[11.5px] font-medium transition ${
+                              simAmount === v
+                                ? "border-[#10E5A0]/45 bg-[#10E5A0]/12 text-[#70FFC0]"
+                                : "border-white/[0.07] bg-[#0D111A] text-[#94A3B8] hover:text-white"
+                            }`}
+                          >
+                            {formatKrwMan(v)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Live Conservation Identity Bar */}
+                    <div className="rounded-[14px] border border-[#10E5A0]/25 bg-[#060B0E] p-4">
+                      <div className="flex items-center justify-between font-mono text-[10.5px] text-[#70FFC0]">
+                        <span>풀 보존 항등식 (발행사 위험 0원)</span>
+                        <span>오차 0.000000</span>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between font-mono text-[13.5px] font-semibold tabular-nums">
+                        <span className="text-[#70FFC0]">
+                          ▲ {simPayoff.upRatePct.toFixed(2)}%
+                        </span>
+                        <span className="text-white/30">+</span>
+                        <span className="text-[#AAC7FF]">
+                          ▼ {simPayoff.downRatePct.toFixed(2)}%
+                        </span>
+                        <span className="text-white/30">=</span>
+                        <span className="text-[#F1F5F9]">
+                          {(simRate + simOtherRate).toFixed(2)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Waitlist Capture */}
+                    <form
+                      onSubmit={handleWaitlistSubmit}
+                      className="border-t border-white/[0.06] pt-4"
+                    >
+                      <div className="flex items-center justify-between text-[11.5px]">
+                        <span className="text-[#94A3B8]">부산 1회차 출시 알림 (모의 대기)</span>
+                        <span className="font-mono text-[#70FFC0]">현재 {waitlistCount}명</span>
+                      </div>
+                      <div className="mt-2 flex gap-2">
+                        <input
+                          type="email"
+                          required
+                          placeholder="출시 알림 받을 이메일"
+                          value={waitlistEmail}
+                          onChange={(e) => setWaitlistEmail(e.target.value)}
+                          className="flex-1 rounded-[10px] border border-white/[0.08] bg-[#06080D] px-3 py-2 text-[12.5px] text-[#F1F5F9] placeholder:text-[#475569] focus:border-[#10E5A0]/50 focus:outline-none"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0E]/85 to-transparent" />
-                        <div className="absolute bottom-2.5 left-4 text-white">
-                          <div className="font-mono text-[10px] font-bold text-[#03B26C]">
-                            UNBREAKABLE 5 RULES
-                          </div>
-                          <div className="text-[14px] font-bold">예외를 허락하지 않는 5대 규칙</div>
+                        <button
+                          type="submit"
+                          className="rounded-[10px] bg-[#10E5A0] px-4 py-2 text-[12px] font-semibold text-[#042317] transition hover:brightness-110"
+                        >
+                          등록
+                        </button>
+                      </div>
+                      {waitlistMsg && (
+                        <p className="mt-1.5 text-[11.5px] text-[#70FFC0]">{waitlistMsg}</p>
+                      )}
+                    </form>
+                  </div>
+
+                  {/* Nano Banana 3 Hero Treasury Vault 3D Card */}
+                  <div className="glass-panel overflow-hidden rounded-[20px]">
+                    <div className="relative h-44 w-full bg-[#06080D]">
+                      <img
+                        src="/images/eave-hero-vault.jpg"
+                        alt="국채 원금 금고에서 이자만 에메랄드와 아이스블루 두 갈래로 나뉘는 3D 오브제"
+                        className="h-full w-full object-cover"
+                      />
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            "linear-gradient(180deg, rgba(6,8,13,0.05) 0%, rgba(12,16,24,0.88) 82%, rgba(12,16,24,1) 100%)",
+                        }}
+                      />
+                      <div className="absolute bottom-3 left-5 right-5">
+                        <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#70FFC0]">
+                          TREASURY PRINCIPAL CORE · AI-GENERATED 3D
+                        </div>
+                        <div className="mt-0.5 text-[15.5px] font-semibold text-[#F1F5F9]">
+                          원금은 국채 코어에 잠그고, 이자만 두 갈래로
                         </div>
                       </div>
-                      <div className="divide-y divide-[#F2F4F6] p-3">
-                        {FIVE_RULES.map((rule, idx) => (
-                          <div key={rule.num}>
-                            <button
-                              type="button"
-                              onClick={() => setOpenRuleIdx(openRuleIdx === idx ? -1 : idx)}
-                              className="flex w-full items-center justify-between py-2.5 text-left"
-                            >
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-[11px] font-bold text-[#8B95A1]">
-                                  {rule.num}
-                                </span>
-                                <span className="text-[12.5px] font-bold text-[#191F28]">
-                                  {rule.title}
-                                </span>
-                              </div>
-                              <ChevronDown
-                                className={`h-4 w-4 text-[#8B95A1] transition ${
-                                  openRuleIdx === idx ? "rotate-180" : ""
+                    </div>
+                    <div className="px-5 pb-5 pt-1 text-[12px] leading-[1.6] text-[#94A3B8]">
+                      강제 청산이 발생하는 레버리지 파생상품과 달리, 아파트 5권역과 서면 상가·BIFC
+                      오피스 모두 동일한 이자 보존 수식으로 정산합니다.
+                    </div>
+                  </div>
+
+                  {/* 5 Unbreakable Rules Accordion */}
+                  <div className="glass-panel rounded-[20px] p-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#70FFC0]">
+                        UNBREAKABLE 5 RULES
+                      </span>
+                      <span className="text-[11.5px] text-[#64748B]">예외 없는 5대 규칙</span>
+                    </div>
+                    <div className="divide-y divide-white/[0.06]">
+                      {FIVE_RULES.map((rule, idx) => (
+                        <div key={rule.num}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenRuleIdx(openRuleIdx === idx ? -1 : idx)}
+                            className="flex w-full items-center justify-between py-2.5 text-left"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-mono text-[11px] font-semibold text-[#64748B]">
+                                {rule.num}
+                              </span>
+                              <span className="text-[12.5px] font-medium text-[#E1E2EA]">
+                                {rule.title}
+                              </span>
+                            </div>
+                            <ChevronDown
+                              className={`h-4 w-4 shrink-0 text-[#64748B] transition ${
+                                openRuleIdx === idx ? "rotate-180 text-[#70FFC0]" : ""
+                              }`}
+                            />
+                          </button>
+                          {openRuleIdx === idx && (
+                            <p className="pb-3 pl-7 text-[12px] leading-[1.6] text-[#94A3B8]">
+                              {rule.body}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            )}
+
+            {/* ==================== TAB 4: 5-STAGE LIFECYCLE & BIGINT SETTLEMENT LEDGER ==================== */}
+            {activeTab === "LIFECYCLE" && (
+              <div className="space-y-6">
+                <section className="glass-panel rounded-[20px] p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#AAC7FF]">
+                        END-TO-END COHORT STATE MACHINE · {state.marketId}
+                      </div>
+                      <h2 className="mt-1 text-[21px] font-semibold tracking-[-0.02em] text-[#F1F5F9]">
+                        {state.shortLabel} 회차 수명주기 실행 콘솔 (BigInt 정확 원장)
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleDownloadCsv}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#0E131D] px-4 py-2 text-[12px] font-semibold text-[#E1E2EA] transition hover:border-white/25 hover:text-white"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#70FFC0]" />
+                      정산 원장 CSV 다운로드
+                    </button>
+                  </div>
+
+                  {/* 5-Stage Progress Bar */}
+                  <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                    {(
+                      [
+                        "OPEN",
+                        "CLEARED",
+                        "PAUSED_OBSERVATION",
+                        "ORACLE_POSTED",
+                        "SETTLED",
+                      ] as CohortPhase[]
+                    ).map((ph, idx) => {
+                      const orderIdx = [
+                        "OPEN",
+                        "CLEARED",
+                        "PAUSED_OBSERVATION",
+                        "ORACLE_POSTED",
+                        "SETTLED",
+                      ].indexOf(state.phase);
+                      const done = idx < orderIdx;
+                      const current = idx === orderIdx;
+                      return (
+                        <div
+                          key={ph}
+                          className={`rounded-[13px] border p-3.5 transition ${
+                            current
+                              ? "border-[#10E5A0]/55 bg-[#10E5A0]/12 text-[#F1F5F9] shadow-[0_0_24px_rgba(16,229,160,0.12)]"
+                              : done
+                              ? "border-[#10E5A0]/25 bg-[#10E5A0]/[0.04] text-[#70FFC0]"
+                              : "border-white/[0.06] bg-[#080B12] text-[#64748B]"
+                          }`}
+                        >
+                          <div className="font-mono text-[10px] font-semibold">
+                            {PHASE_META[ph].short}
+                          </div>
+                          <div className="mt-1 text-[12.5px] font-semibold">
+                            {PHASE_META[ph].label}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* 4 Stage Transition Commands */}
+                  <div className="mt-5 grid gap-3 lg:grid-cols-4">
+                    <button
+                      type="button"
+                      disabled={busy || state.phase !== "OPEN"}
+                      onClick={() => handleStepAction("CLEAR")}
+                      className="flex items-center justify-center gap-2 rounded-[12px] bg-[#5B9BFF] px-4 py-3 text-[12.5px] font-semibold text-[#041835] transition hover:brightness-110 disabled:opacity-30"
+                    >
+                      <Play className="h-4 w-4" />
+                      1. 마감 · K* 확정 실행
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={busy || state.phase !== "CLEARED"}
+                      onClick={() => handleStepAction("PAUSE")}
+                      className="flex items-center justify-center gap-2 rounded-[12px] bg-[#F5B942] px-4 py-3 text-[12.5px] font-semibold text-[#1E1302] transition hover:brightness-110 disabled:opacity-30"
+                    >
+                      <PauseCircle className="h-4 w-4" />
+                      2. 관측월 O(1) 일시정지
+                    </button>
+
+                    <div className="flex items-center gap-2 rounded-[12px] border border-white/[0.1] bg-[#080B12] px-3 py-2">
+                      <label className="whitespace-nowrap text-[11.5px] font-medium text-[#94A3B8]">
+                        확정치 R:
+                      </label>
+                      <input
+                        type="number"
+                        step={0.1}
+                        min={-25}
+                        max={25}
+                        value={oracleInputPct}
+                        onChange={(e) => setOracleInputPct(Number(e.target.value))}
+                        className="w-16 rounded-[8px] border border-white/[0.1] bg-[#111622] px-2 py-1 font-mono text-[12px] font-semibold text-[#F1F5F9]"
+                      />
+                      <span className="font-mono text-[12px] text-[#94A3B8]">%</span>
+                      <button
+                        type="button"
+                        disabled={busy || state.phase !== "PAUSED_OBSERVATION"}
+                        onClick={() =>
+                          handleStepAction("POST_ORACLE", { observedIndexPct: oracleInputPct })
+                        }
+                        className="ml-auto rounded-[8px] bg-[#A78BFA] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#140B29] disabled:opacity-30"
+                      >
+                        3. 지수 게시
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={busy || state.phase !== "ORACLE_POSTED"}
+                      onClick={() => handleStepAction("SETTLE")}
+                      className="flex items-center justify-center gap-2 rounded-[12px] bg-[#10E5A0] px-4 py-3 text-[12.5px] font-semibold text-[#042317] transition hover:brightness-110 disabled:opacity-30"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      4. Resume · 전원 정산
+                    </button>
+                  </div>
+
+                  {/* Live 0x43 Transfer Guard Strip */}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#F5B942]/30 bg-[#F5B942]/[0.06] px-4 py-3">
+                    <div className="flex items-center gap-2.5 text-[12.5px] text-[#E1E2EA]">
+                      <Lock className="h-4 w-4 shrink-0 text-[#F5B942]" />
+                      <span>
+                        <strong>실시간 전송 차단 테스트:</strong> 현재 민트 상태는{" "}
+                        <strong className="font-mono text-[#F5B942]">
+                          {state.pausedOnchain ? "PAUSED (0x43 차단 활성)" : "ACTIVE (전송 허용)"}
+                        </strong>{" "}
+                        입니다.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleStepAction("SIMULATE_TRANSFER")}
+                      className="rounded-full border border-[#F5B942]/45 bg-[#F5B942]/15 px-4 py-1.5 text-[12px] font-semibold text-[#FDE68A] transition hover:bg-[#F5B942] hover:text-[#1E1302]"
+                    >
+                      ⚡ KYC 지갑 간 전송 시도 테스트
+                    </button>
+                  </div>
+                </section>
+
+                {/* Settlement Conservation Banner */}
+                {state.settlement && (
+                  <div className="grid gap-4 rounded-[20px] border border-[#10E5A0]/35 bg-[#10E5A0]/[0.07] p-5 sm:grid-cols-5">
+                    <div>
+                      <div className="font-mono text-[10.5px] text-[#94A3B8]">최초 확정치 R</div>
+                      <div className="mt-1 font-mono text-[22px] font-semibold text-[#70FFC0]">
+                        {fmtSigned(state.settlement.observedIndexPct)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-mono text-[10.5px] text-[#94A3B8]">▲ 오름 정산율</div>
+                      <div className="mt-1 font-mono text-[22px] font-semibold text-[#70FFC0]">
+                        연 {state.settlement.upRatePct.toFixed(2)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-mono text-[10.5px] text-[#94A3B8]">▼ 내림 정산율</div>
+                      <div className="mt-1 font-mono text-[22px] font-semibold text-[#AAC7FF]">
+                        연 {state.settlement.downRatePct.toFixed(2)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-mono text-[10.5px] text-[#94A3B8]">프로토콜 수수료 (10%)</div>
+                      <div className="mt-1 font-mono text-[22px] font-semibold text-[#F1F5F9]">
+                        {state.settlement.protocolFeeKrw.toFixed(2)}만 원
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-mono text-[10.5px] text-[#70FFC0]">
+                        BigInt 보존 오차 (Atoms={state.settlement.exactLedgerDiffAtoms})
+                      </div>
+                      <div className="mt-1 font-mono text-[22px] font-semibold text-[#10E5A0]">
+                        {state.settlement.conservationDiffKrw.toFixed(6)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Participant Settlement Ledger + Audit Logs */}
+                <div className="grid gap-6 xl:grid-cols-12">
+                  <div className="glass-panel rounded-[20px] p-5 md:p-6 xl:col-span-7">
+                    <h3 className="text-[15.5px] font-semibold text-[#F1F5F9]">
+                      참여자별 안분 배정 · 만기 정산 원장 (최대잔여법 정확 배분)
+                    </h3>
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="w-full text-left text-[12px]">
+                        <thead>
+                          <tr className="border-b border-white/[0.07] font-mono text-[10.5px] text-[#64748B]">
+                            <th className="py-2.5 pr-2">참여자</th>
+                            <th className="py-2.5 pr-2">방향</th>
+                            <th className="py-2.5 pr-2 text-right">배정 원금</th>
+                            <th className="py-2.5 pr-2 text-right">환불</th>
+                            <th className="py-2.5 pr-2 text-right">이자율</th>
+                            <th className="py-2.5 pr-2 text-right">만기 이자</th>
+                            <th className="py-2.5 text-right">총 지급액</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.04] font-mono">
+                          {state.clearing.allocations.map((a) => (
+                            <tr key={a.orderId} className="hover:bg-white/[0.02]">
+                              <td className="py-2.5 pr-2 font-sans font-medium text-[#F1F5F9]">
+                                {a.participant}
+                              </td>
+                              <td
+                                className={`py-2.5 pr-2 font-sans font-semibold ${
+                                  a.side === "UP" ? "text-[#70FFC0]" : "text-[#AAC7FF]"
                                 }`}
-                              />
-                            </button>
-                            {openRuleIdx === idx && (
-                              <p className="pb-2.5 pl-6 text-[12px] leading-[1.55] text-[#4E5968]">
-                                {rule.body}
-                              </p>
-                            )}
+                              >
+                                {a.side === "UP" ? "▲" : "▼"}
+                              </td>
+                              <td className="py-2.5 pr-2 text-right tabular-nums text-[#CBD5E1]">
+                                {a.allocatedKrw.toLocaleString()}만
+                              </td>
+                              <td className="py-2.5 pr-2 text-right tabular-nums text-[#64748B]">
+                                {a.refundedKrw.toLocaleString()}만
+                              </td>
+                              <td className="py-2.5 pr-2 text-right font-semibold tabular-nums text-[#F1F5F9]">
+                                {state.settlement ? `${a.yieldRatePct.toFixed(2)}%` : "-"}
+                              </td>
+                              <td className="py-2.5 pr-2 text-right tabular-nums text-[#70FFC0]">
+                                {state.settlement ? `+${a.interestKrw.toFixed(1)}만` : "-"}
+                              </td>
+                              <td className="py-2.5 text-right font-semibold tabular-nums text-[#F1F5F9]">
+                                {state.settlement
+                                  ? `${a.payoutKrw.toFixed(1)}만`
+                                  : `${a.allocatedKrw.toLocaleString()}만`}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Guard & Immutable Audit Logs */}
+                  <div className="space-y-5 xl:col-span-5">
+                    <div className="glass-panel rounded-[20px] p-5">
+                      <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F1F5F9]">
+                        <ShieldAlert className="h-4 w-4 text-[#FF6B78]" />
+                        Token-2022 차단 검증 로그 (0x11 · 0x43)
+                      </div>
+                      <div className="mt-3 space-y-2.5">
+                        {state.transferLogs.slice(0, 4).map((log) => (
+                          <div
+                            key={log.id}
+                            className={`rounded-[12px] border p-3 text-[11.5px] ${
+                              log.result === "BLOCKED"
+                                ? "border-[#FF6B78]/30 bg-[#FF6B78]/[0.06]"
+                                : "border-[#10E5A0]/28 bg-[#10E5A0]/[0.05]"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between font-mono text-[11px] font-semibold">
+                              <span
+                                className={
+                                  log.result === "BLOCKED" ? "text-[#FF8A95]" : "text-[#70FFC0]"
+                                }
+                              >
+                                {log.result} · {log.errorCode}
+                              </span>
+                              <span className="text-[#64748B]">{log.computeUnits} CU</span>
+                            </div>
+                            <div className="mt-1 text-[#CBD5E1]">{log.message}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="glass-panel rounded-[20px] p-5">
+                      <div className="flex items-center gap-2 font-mono text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#70FFC0]">
+                        <Database className="h-3.5 w-3.5" />
+                        IMMUTABLE AUDIT TRAIL
+                      </div>
+                      <div className="mt-3 space-y-2.5">
+                        {state.auditTrail.map((a) => (
+                          <div
+                            key={a.step}
+                            className="rounded-[12px] border border-white/[0.06] bg-[#070A11] p-3 text-[11.5px]"
+                          >
+                            <div className="flex items-center justify-between font-mono text-[10.5px] text-[#64748B]">
+                              <span>
+                                STEP 0{a.step} · {a.phase}
+                              </span>
+                              <span>#{a.hash.slice(0, 10)}</span>
+                            </div>
+                            <div className="mt-1 font-semibold text-[#F1F5F9]">{a.label}</div>
+                            <div className="mt-0.5 text-[11px] text-[#94A3B8]">{a.detail}</div>
                           </div>
                         ))}
                       </div>
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
 
-                  {/* Right 7 cols: Payoff Result + Chart + Honest 3 Tiles + 3D Vault */}
-                  <div className="min-w-0 space-y-4 xl:col-span-7">
-                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-6">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <div>
-                          <div className="text-[12.5px] font-semibold text-[#6B7684]">
-                            1년 뒤 {state.shortLabel} 지수가 {fmtSigned(simChangePct)} 변동할 때 만기 수령액 (세전)
-                          </div>
-                          <div className="mt-1 flex items-baseline gap-3">
-                            <span className="font-mono text-[34px] font-bold tracking-tight tabular-nums text-[#191F28]">
-                              {formatKrwMan(Math.round(simTotalMan))}
-                            </span>
-                            <span
-                              className={`font-mono text-[16px] font-bold ${
-                                simSide === "UP" ? "text-[#F04452]" : "text-[#3182F6]"
-                              }`}
-                            >
-                              연 {simRate.toFixed(2)}% (+{simInterestMan.toFixed(1)}만 원)
-                            </span>
-                          </div>
-                        </div>
-                        <div className="rounded-[12px] border border-[#E5E8EB] bg-[#F9FAFB] px-3.5 py-2 text-right">
-                          <div className="text-[11px] text-[#8B95A1]">같은 돈 1금융권 예금 (세후 3.07%)</div>
-                          <div className="font-mono text-[13.5px] font-bold text-[#4E5968]">
-                            +{bankInterestMan.toFixed(1)}만 원
-                          </div>
-                        </div>
+            {/* ==================== TAB 5: SOLANA DEVNET PROOF & ANCHOR RUST VAULT ==================== */}
+            {activeTab === "DEVNET" && (
+              <div className="grid items-start gap-6 xl:grid-cols-12">
+                {/* Left 7 Cols: Live RPC + 8-Step Token-2022 Timeline */}
+                <div className="glass-panel rounded-[20px] p-6 xl:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#70FFC0]">
+                        LIVE SOLANA DEVNET RPC · @solana/spl-token 0.4.15
                       </div>
+                      <h2 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[#F1F5F9]">
+                        온체인 8단계 검증 타임라인 (Token-2022 네이티브 확장)
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={fetchLiveDevnet}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#0E131D] px-3.5 py-1.5 text-[12px] font-medium text-[#CBD5E1] transition hover:border-white/25 hover:text-white"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5 text-[#70FFC0]" />
+                      RPC 새로고침
+                    </button>
+                  </div>
 
-                      <div className="mt-5">
-                        <PayoffChart
-                          side={simSide === "UP" ? "up" : "down"}
-                          clearingK={liveK}
-                          houseReturn={simChangePct}
-                        />
-                      </div>
-
-                      {/* Equal-sized 3 Honest Tiles */}
-                      <div className="mt-5 grid grid-cols-3 gap-3">
-                        <div className="rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5">
-                          <div className="text-[11px] font-semibold text-[#8B95A1]">
-                            최저 (확률 약 {simStats.zeroProbPct.toFixed(1)}%)
-                          </div>
-                          <div className="mt-1 font-mono text-[22px] font-bold text-[#191F28]">
-                            0.00%
-                          </div>
-                          <div className="text-[11px] text-[#6B7684]">이자 바닥 0 · 원금 만기 반환</div>
-                        </div>
-                        <div className="rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5">
-                          <div className="text-[11px] font-semibold text-[#8B95A1]">
-                            기대값 (변동성 6%)
-                          </div>
-                          <div className="mt-1 font-mono text-[22px] font-bold text-[#191F28]">
-                            {simStats.expectedYieldPct.toFixed(2)}%
-                          </div>
-                          <div className="text-[11px] text-[#6B7684]">이자의 10% 차감 후</div>
-                        </div>
-                        <div className="rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5">
-                          <div className="text-[11px] font-semibold text-[#8B95A1]">
-                            최대 (확률 약 {simStats.maxProbPct.toFixed(1)}%)
-                          </div>
-                          <div className="mt-1 font-mono text-[22px] font-bold text-[#191F28]">
-                            {(HAEUNDAE_COHORT.netYieldPct * 2).toFixed(2)}%
-                          </div>
-                          <div className="text-[11px] text-[#6B7684]">기준선 ±10%p 도달 시</div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 rounded-[12px] bg-[#F9FAFB] p-3 text-[11.5px] leading-[1.55] text-[#6B7684]">
-                        · 기대값으로는 국채(3.75%)보다 조금 낮을 수 있으며, <strong>이자의 10%가 지수 연동 비용</strong>입니다.
-                        <br />· 만기에 원금을 돌려받는 구조이며 담보 국채·발행사 신용위험이 존재하고, 예금자보호 대상이 아닙니다.
+                  {/* Live RPC Readout */}
+                  <div className="mt-4 grid gap-3 rounded-[14px] border border-white/[0.07] bg-[#070A11] p-4 font-mono text-[11.5px] sm:grid-cols-3">
+                    <div>
+                      <div className="text-[#64748B]">Devnet Live Slot</div>
+                      <div className="mt-1 font-semibold tabular-nums text-[#F1F5F9]">
+                        {devnet?.liveSlot ? `#${devnet.liveSlot.toLocaleString()}` : "연결 중..."}
                       </div>
                     </div>
-
-                    {/* Visual Vault Architecture Strip */}
-                    <div className="grid items-center gap-4 rounded-[20px] border border-[#E5E8EB] bg-white p-4 sm:grid-cols-12">
-                      <img
-                        src="/images/vault-3d.png"
-                        alt="토큰화 국채 원금 금고 3D"
-                        className="h-32 w-full rounded-[14px] object-cover sm:col-span-5"
-                      />
-                      <div className="sm:col-span-7">
-                        <div className="font-mono text-[10.5px] font-bold text-[#03B26C]">
-                          TREASURY PRINCIPAL CORE · 3D VISUAL (AI-GENERATED)
-                        </div>
-                        <div className="mt-1 text-[15px] font-bold text-[#191F28]">
-                          원금 코어는 국채에 잠그고, 이자만 두 갈래로
-                        </div>
-                        <p className="mt-1 text-[12px] leading-[1.55] text-[#4E5968]">
-                          아파트 5권역뿐 아니라 서면 상가·BIFC 오피스까지 동일한 보존 수식이 적용됩니다.
-                          어느 변동률에서도 총지급액은 정확히 원금 + 순이자 풀과 일치합니다.
-                        </p>
+                    <div>
+                      <div className="text-[#64748B]">Operator Pubkey</div>
+                      <div className="mt-1 truncate font-semibold text-[#CBD5E1]">
+                        {devnet?.operatorPubkey || "3EYJEE...pkGk"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">Verification Mode</div>
+                      <div className="mt-1 font-semibold text-[#70FFC0]">
+                        {devnet?.operatorSol && devnet.operatorSol > 0
+                          ? `Live (${devnet.operatorSol} SOL)`
+                          : devnet?.rpcOnline
+                          ? "RPC Live · 8-Step Script"
+                          : "조회 중..."}
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
 
-              {/* ==================== TAB 3: COHORT LIFECYCLE STATE MACHINE & SETTLEMENT LEDGER ==================== */}
-              {activeTab === "LIFECYCLE" && (
-                <div className="space-y-5">
-                  <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <div className="font-mono text-[11px] font-bold text-[#3182F6]">
-                          END-TO-END COHORT STATE MACHINE · {state.marketId}
-                        </div>
-                        <h2 className="mt-1 text-[19px] font-bold text-[#191F28]">
-                          {state.shortLabel} 회차 수명주기 실행 콘솔 (BigInt 정확 원장)
-                        </h2>
-                      </div>
-                      <button
-                        onClick={handleDownloadCsv}
-                        className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-3.5 py-2 text-[12px] font-bold text-[#191F28] hover:bg-[#F2F4F6]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        정산 원장 CSV 다운로드
-                      </button>
-                    </div>
-
-                    {/* Visual 5-Stage Progress */}
-                    <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                      {(
-                        [
-                          "OPEN",
-                          "CLEARED",
-                          "PAUSED_OBSERVATION",
-                          "ORACLE_POSTED",
-                          "SETTLED",
-                        ] as CohortPhase[]
-                      ).map((ph, idx) => {
-                        const orderIdx = [
-                          "OPEN",
-                          "CLEARED",
-                          "PAUSED_OBSERVATION",
-                          "ORACLE_POSTED",
-                          "SETTLED",
-                        ].indexOf(state.phase);
-                        const done = idx < orderIdx;
-                        const current = idx === orderIdx;
-                        return (
-                          <div
-                            key={ph}
-                            className={`rounded-[12px] border p-3 ${
-                              current
-                                ? "border-[#191F28] bg-[#191F28] text-white"
-                                : done
-                                ? "border-[#03B26C]/40 bg-[#03B26C]/10 text-[#027A48]"
-                                : "border-[#E5E8EB] bg-[#F9FAFB] text-[#8B95A1]"
-                            }`}
-                          >
-                            <div className="font-mono text-[10px] font-bold">
-                              {PHASE_META[ph].short}
-                            </div>
-                            <div className="mt-0.5 text-[12px] font-bold">
-                              {PHASE_META[ph].label}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Action Command Buttons */}
-                    <div className="mt-5 grid gap-3 lg:grid-cols-4">
-                      <button
-                        disabled={busy || state.phase !== "OPEN"}
-                        onClick={() => handleStepAction("CLEAR")}
-                        className="flex items-center justify-center gap-2 rounded-[12px] bg-[#3182F6] px-4 py-3 text-[12.5px] font-bold text-white transition hover:bg-[#1B64DA] disabled:opacity-35"
-                      >
-                        <Play className="h-4 w-4" />
-                        1. 마감 · K* 확정 실행
-                      </button>
-
-                      <button
-                        disabled={busy || state.phase !== "CLEARED"}
-                        onClick={() => handleStepAction("PAUSE")}
-                        className="flex items-center justify-center gap-2 rounded-[12px] bg-[#FE9800] px-4 py-3 text-[12.5px] font-bold text-white transition hover:bg-[#E08600] disabled:opacity-35"
-                      >
-                        <PauseCircle className="h-4 w-4" />
-                        2. 관측월 O(1) 일시정지
-                      </button>
-
-                      <div className="flex items-center gap-2 rounded-[12px] border border-[#E5E8EB] bg-[#F9FAFB] px-3 py-2">
-                        <label className="whitespace-nowrap text-[11px] font-bold text-[#4E5968]">
-                          확정치 R:
-                        </label>
-                        <input
-                          type="number"
-                          step={0.1}
-                          min={-25}
-                          max={25}
-                          value={oracleInputPct}
-                          onChange={(e) => setOracleInputPct(Number(e.target.value))}
-                          className="w-16 rounded border border-[#D1D6DB] bg-white px-2 py-1 font-mono text-[12px] font-bold"
-                        />
-                        <span className="font-mono text-[12px] font-bold">%</span>
-                        <button
-                          disabled={busy || state.phase !== "PAUSED_OBSERVATION"}
-                          onClick={() =>
-                            handleStepAction("POST_ORACLE", { observedIndexPct: oracleInputPct })
-                          }
-                          className="ml-auto rounded-[8px] bg-[#5F1985] px-2.5 py-1.5 text-[11.5px] font-bold text-white disabled:opacity-35"
+                  {/* 8-Step List */}
+                  <div className="mt-4 space-y-2.5">
+                    {(devnet?.proofs?.steps || []).map((st) => {
+                      const isIntentionalFail = st.status === "INTENTIONAL_FAIL_VERIFIED";
+                      return (
+                        <div
+                          key={st.step}
+                          className={`rounded-[14px] border p-3.5 transition ${
+                            isIntentionalFail
+                              ? "border-[#FF6B78]/30 bg-[#FF6B78]/[0.05]"
+                              : "border-white/[0.07] bg-[#090D15]"
+                          }`}
                         >
-                          3. 지수 게시
-                        </button>
-                      </div>
-
-                      <button
-                        disabled={busy || state.phase !== "ORACLE_POSTED"}
-                        onClick={() => handleStepAction("SETTLE")}
-                        className="flex items-center justify-center gap-2 rounded-[12px] bg-[#03B26C] px-4 py-3 text-[12.5px] font-bold text-white transition hover:bg-[#029459] disabled:opacity-35"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        4. Resume · 전원 정산
-                      </button>
-                    </div>
-
-                    {/* Transfer Guard Live Test Strip */}
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#FE9800]/35 bg-[#FE9800]/[0.06] px-4 py-3">
-                      <div className="flex items-center gap-2.5 text-[12.5px]">
-                        <Lock className="h-4 w-4 text-[#D97706]" />
-                        <span>
-                          <strong>실시간 전송 차단 테스트:</strong> 현재 민트 상태는{" "}
-                          <strong className="font-mono">
-                            {state.pausedOnchain ? "PAUSED (0x43 차단 활성)" : "ACTIVE (전송 허용)"}
-                          </strong>{" "}
-                          입니다.
-                        </span>
-                      </div>
-                      <button
-                        disabled={busy}
-                        onClick={() => handleStepAction("SIMULATE_TRANSFER")}
-                        className="rounded-[9px] bg-[#191F28] px-3.5 py-2 text-[12px] font-bold text-white hover:bg-[#333D4B]"
-                      >
-                        ⚡ KYC 지갑 간 전송 시도 테스트
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Conservation Verification Banner */}
-                  {state.settlement && (
-                    <div className="grid gap-3 rounded-[20px] bg-[#191F28] p-5 text-white sm:grid-cols-5">
-                      <div>
-                        <div className="font-mono text-[10.5px] text-white/60">최초 확정치 R</div>
-                        <div className="mt-1 font-mono text-[22px] font-bold text-[#03B26C]">
-                          {fmtSigned(state.settlement.observedIndexPct)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-mono text-[10.5px] text-white/60">▲ 오름 정산율</div>
-                        <div className="mt-1 font-mono text-[22px] font-bold text-[#F04452]">
-                          연 {state.settlement.upRatePct.toFixed(2)}%
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-mono text-[10.5px] text-white/60">▼ 내림 정산율</div>
-                        <div className="mt-1 font-mono text-[22px] font-bold text-[#3182F6]">
-                          연 {state.settlement.downRatePct.toFixed(2)}%
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-mono text-[10.5px] text-white/60">프로토콜 수수료 (10%)</div>
-                        <div className="mt-1 font-mono text-[22px] font-bold">
-                          {state.settlement.protocolFeeKrw.toFixed(2)}만 원
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-mono text-[10.5px] text-[#03B26C]">
-                          BigInt 보존 오차 (Atoms={state.settlement.exactLedgerDiffAtoms})
-                        </div>
-                        <div className="mt-1 font-mono text-[22px] font-bold text-[#03B26C]">
-                          {state.settlement.conservationDiffKrw.toFixed(6)}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Participant Settlement Ledger + Audit Logs */}
-                  <div className="grid gap-5 xl:grid-cols-12">
-                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5 xl:col-span-7">
-                      <h3 className="text-[15px] font-bold text-[#191F28]">
-                        참여자별 안분 배정 · 만기 정산 원장 (최대잔여법 정확 배분)
-                      </h3>
-                      <div className="mt-3 overflow-x-auto">
-                        <table className="w-full text-left text-[12px]">
-                          <thead>
-                            <tr className="border-b border-[#E5E8EB] text-[11px] font-semibold text-[#8B95A1]">
-                              <th className="py-2 pr-2">참여자</th>
-                              <th className="py-2 pr-2">방향</th>
-                              <th className="py-2 pr-2 text-right">배정 원금</th>
-                              <th className="py-2 pr-2 text-right">환불</th>
-                              <th className="py-2 pr-2 text-right">이자율</th>
-                              <th className="py-2 pr-2 text-right">만기 이자</th>
-                              <th className="py-2 text-right">총 지급액</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#F2F4F6] font-mono">
-                            {state.clearing.allocations.map((a) => (
-                              <tr key={a.orderId}>
-                                <td className="py-2 pr-2 font-sans font-semibold text-[#191F28]">
-                                  {a.participant}
-                                </td>
-                                <td
-                                  className={`py-2 pr-2 font-sans font-bold ${
-                                    a.side === "UP" ? "text-[#F04452]" : "text-[#3182F6]"
-                                  }`}
-                                >
-                                  {a.side === "UP" ? "▲" : "▼"}
-                                </td>
-                                <td className="py-2 pr-2 text-right">{a.allocatedKrw.toLocaleString()}만</td>
-                                <td className="py-2 pr-2 text-right text-[#8B95A1]">
-                                  {a.refundedKrw.toLocaleString()}만
-                                </td>
-                                <td className="py-2 pr-2 text-right font-bold">
-                                  {state.settlement ? `${a.yieldRatePct.toFixed(2)}%` : "-"}
-                                </td>
-                                <td className="py-2 pr-2 text-right text-[#03B26C]">
-                                  {state.settlement ? `+${a.interestKrw.toFixed(1)}만` : "-"}
-                                </td>
-                                <td className="py-2 text-right font-bold text-[#191F28]">
-                                  {state.settlement ? `${a.payoutKrw.toFixed(1)}만` : `${a.allocatedKrw.toLocaleString()}만`}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* Guard & Audit Logs */}
-                    <div className="space-y-4 xl:col-span-5">
-                      <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5">
-                        <div className="flex items-center gap-2 text-[14px] font-bold text-[#191F28]">
-                          <ShieldAlert className="h-4 w-4 text-[#F04452]" />
-                          Token-2022 차단 검증 로그 (0x11 · 0x43)
-                        </div>
-                        <div className="mt-3 space-y-2">
-                          {state.transferLogs.slice(0, 4).map((log) => (
-                            <div
-                              key={log.id}
-                              className={`rounded-[12px] border p-3 text-[11.5px] ${
-                                log.result === "BLOCKED"
-                                  ? "border-[#F04452]/25 bg-[#F04452]/[0.04]"
-                                  : "border-[#03B26C]/25 bg-[#03B26C]/[0.04]"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between font-mono text-[11px] font-bold">
-                                <span
-                                  className={
-                                    log.result === "BLOCKED" ? "text-[#F04452]" : "text-[#03B26C]"
-                                  }
-                                >
-                                  {log.result} · {log.errorCode}
-                                </span>
-                                <span className="text-[#8B95A1]">{log.computeUnits} CU</span>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex items-start gap-3">
+                              <span
+                                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold ${
+                                  isIntentionalFail
+                                    ? "bg-[#FF6B78]/20 text-[#FF8A95]"
+                                    : "bg-[#10E5A0]/15 text-[#70FFC0]"
+                                }`}
+                              >
+                                0{st.step}
+                              </span>
+                              <div>
+                                <div className="text-[13px] font-semibold text-[#F1F5F9]">
+                                  {st.title}
+                                </div>
+                                {st.errorCode && (
+                                  <div className="mt-1 inline-block rounded-full border border-[#FF6B78]/35 bg-[#FF6B78]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FF8A95]">
+                                    {st.errorCode}
+                                  </div>
+                                )}
+                                <p className="mt-1 text-[12px] text-[#94A3B8]">{st.summary}</p>
                               </div>
-                              <div className="mt-1 text-[#4E5968]">{log.message}</div>
                             </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="rounded-[20px] border border-[#E5E8EB] bg-[#0A0A0E] p-5 text-white">
-                        <div className="flex items-center gap-2 font-mono text-[12px] font-bold text-[#03B26C]">
-                          <Database className="h-3.5 w-3.5" />
-                          IMMUTABLE AUDIT TRAIL
-                        </div>
-                        <div className="mt-3 space-y-2.5">
-                          {state.auditTrail.map((a) => (
-                            <div
-                              key={a.step}
-                              className="rounded-[10px] border border-white/10 bg-white/[0.04] p-2.5 text-[11.5px]"
+                            <a
+                              href={st.explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/[0.1] bg-[#0D111A] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[#CBD5E1] transition hover:border-[#10E5A0]/45 hover:text-[#70FFC0]"
                             >
-                              <div className="flex items-center justify-between font-mono text-[10.5px] text-white/55">
-                                <span>
-                                  STEP 0{a.step} · {a.phase}
-                                </span>
-                                <span>#{a.hash.slice(0, 10)}</span>
-                              </div>
-                              <div className="mt-0.5 font-bold text-white">{a.label}</div>
-                              <div className="mt-0.5 text-[11px] text-white/70">{a.detail}</div>
-                            </div>
-                          ))}
+                              Explorer <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
                         </div>
-                      </div>
-                    </div>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
 
-              {/* ==================== TAB 4: SOLANA DEVNET LIVE PROOF + ANCHOR VAULT SPEC ==================== */}
-              {activeTab === "DEVNET" && (
-                <div className="grid gap-5 xl:grid-cols-12">
-                  {/* Left 7 cols: Live RPC + 8-Step Token-2022 Timeline */}
-                  <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-6 xl:col-span-7">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="font-mono text-[11px] font-bold text-[#03B26C]">
-                          LIVE SOLANA DEVNET RPC · @solana/spl-token 0.4.15
-                        </div>
-                        <h2 className="mt-1 text-[18px] font-bold text-[#191F28]">
-                          온체인 8단계 검증 타임라인 (Token-2022 네이티브 확장)
-                        </h2>
-                      </div>
-                      <button
-                        onClick={fetchLiveDevnet}
-                        className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E5E8EB] px-3 py-1.5 text-[12px] font-bold text-[#4E5968] hover:bg-[#F2F4F6]"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        RPC 새로고침
-                      </button>
-                    </div>
-
-                    {/* Live RPC Readout */}
-                    <div className="mt-4 grid gap-2.5 rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5 font-mono text-[11.5px] sm:grid-cols-3">
-                      <div>
-                        <div className="text-[#8B95A1]">Devnet Live Slot</div>
-                        <div className="mt-0.5 font-bold text-[#191F28]">
-                          {devnet?.liveSlot ? `#${devnet.liveSlot.toLocaleString()}` : "연결 중..."}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[#8B95A1]">Operator Pubkey</div>
-                        <div className="mt-0.5 truncate font-bold text-[#191F28]">
-                          {devnet?.operatorPubkey || "3EYJEE...pkGk"}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[#8B95A1]">Verification Mode</div>
-                        <div className="mt-0.5 font-bold text-[#03B26C]">
-                          {devnet?.operatorSol && devnet.operatorSol > 0
-                            ? `Live (${devnet.operatorSol} SOL)`
-                            : devnet?.rpcOnline
-                            ? "RPC Live · 8-Step Script"
-                            : "조회 중..."}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 8-Step List */}
-                    <div className="mt-4 space-y-2.5">
-                      {(devnet?.proofs?.steps || []).map((st) => {
-                        const isIntentionalFail = st.status === "INTENTIONAL_FAIL_VERIFIED";
-                        return (
-                          <div
-                            key={st.step}
-                            className={`rounded-[14px] border p-3.5 ${
-                              isIntentionalFail
-                                ? "border-[#F04452]/30 bg-[#F04452]/[0.03]"
-                                : "border-[#E5E8EB] bg-white"
-                            }`}
-                          >
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="flex items-start gap-2.5">
-                                <span
-                                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
-                                    isIntentionalFail
-                                      ? "bg-[#F04452] text-white"
-                                      : "bg-[#191F28] text-white"
-                                  }`}
-                                >
-                                  0{st.step}
-                                </span>
-                                <div>
-                                  <div className="text-[13px] font-bold text-[#191F28]">
-                                    {st.title}
-                                  </div>
-                                  {st.errorCode && (
-                                    <div className="mt-0.5 inline-block rounded bg-[#F04452]/10 px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#F04452]">
-                                      {st.errorCode}
-                                    </div>
-                                  )}
-                                  <p className="mt-1 text-[12px] text-[#6B7684]">{st.summary}</p>
-                                </div>
-                              </div>
-                              <a
-                                href={st.explorerUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex shrink-0 items-center gap-1 rounded-[8px] border border-[#E5E8EB] bg-[#F9FAFB] px-2.5 py-1 font-mono text-[10.5px] font-bold text-[#4E5968] hover:border-[#191F28] hover:text-[#191F28]"
-                              >
-                                Explorer <ExternalLink className="h-3 w-3" />
-                              </a>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Right 5 cols: Dark Atomic Pause Card + Anchor Rust Reference Vault */}
-                  <div className="space-y-4 xl:col-span-5">
-                    <div className="overflow-hidden rounded-[20px] border border-[#191F28] bg-[#0A0A0E] text-white">
+                {/* Right 5 Cols: Nano Banana 3 Atomic Pause Visual + Anchor Rust Vault Reference */}
+                <div className="space-y-5 xl:col-span-5">
+                  <div className="glass-panel overflow-hidden rounded-[20px]">
+                    <div className="relative h-52 w-full bg-[#06080D]">
                       <img
-                        src="/images/solana-pause-3d.png"
-                        alt="Solana O(1) Atomic Pause 3D"
-                        className="h-44 w-full object-cover"
+                        src="/images/solana-pause-dark.jpg"
+                        alt="Solana Token-2022 O(1) 일시정지 암호화 링 3D 오브제"
+                        className="h-full w-full object-cover"
                       />
-                      <div className="p-5">
-                        <div className="font-mono text-[11px] font-bold text-[#FE9800]">
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            "linear-gradient(180deg, rgba(6,8,13,0.1) 0%, rgba(12,16,24,0.85) 78%, rgba(12,16,24,1) 100%)",
+                        }}
+                      />
+                      <div className="absolute bottom-3 left-5 right-5">
+                        <div className="font-mono text-[10.5px] font-semibold text-[#F5B942]">
                           TOKEN-2022 PAUSABLECONFIG · O(1) · 1,683 CU
                         </div>
-                        <h3 className="mt-1.5 text-[17px] font-bold">
+                        <h3 className="mt-0.5 text-[17px] font-semibold text-[#F1F5F9]">
                           단일 명령 1개로 민트 전체 전송을 멈춥니다
                         </h3>
-                        <p className="mt-2 text-[12px] leading-[1.6] text-white/75">
-                          Spiko(Amundi)도 솔라나에서 쓰는 동일한 Token-2022 두 확장(
-                          <span className="font-mono text-[#03B26C]">DefaultAccountState::Frozen</span> +{" "}
-                          <span className="font-mono text-[#FE9800]">PausableConfig</span>)만 사용해
-                          관측월 선행매매 봇을 체인 레벨에서 차단합니다.
-                        </p>
                       </div>
                     </div>
-
-                    {/* Anchor Rust Vault Reference Contract Box */}
-                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-[14px] font-bold text-[#191F28]">
-                          <Code2 className="h-4 w-4 text-[#3182F6]" />
-                          메인넷 전환용 Anchor Rust 볼트 참조 구현
-                        </div>
-                        <span className="rounded-full bg-[#3182F6]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#3182F6]">
-                          미감사 소스 공개
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-[12px] leading-[1.55] text-[#4E5968]">
-                        해커톤 데모는 운영자 서명 네이티브 Token-2022로 8단계를 검증하며, GitHub{" "}
-                        <span className="font-mono font-semibold text-[#191F28]">
-                          programs/eave_vault/src/lib.rs
-                        </span>
-                        에 메인넷 전환 및 외부 감사 대비용 Anchor PDA 볼트(멀티 마켓 24바이트 ID · 7일
-                        이의제기 타임스탬프 · u128 정수 보존 강제) 참조 구현과 단위 테스트를 함께
-                        공개했습니다.
-                      </p>
-                      <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px]">
-                        <div className="rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] p-2.5">
-                          <div className="text-[#8B95A1]">cargo test / idl-build</div>
-                          <div className="mt-0.5 font-bold text-[#03B26C]">
-                            {ANCHOR_VERIFICATION.fullCrate.passed}/{ANCHOR_VERIFICATION.fullCrate.passed} · {ANCHOR_VERIFICATION.idlBuild.passed}/{ANCHOR_VERIFICATION.idlBuild.passed} PASS
-                          </div>
-                        </div>
-                        <div className="rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] p-2.5">
-                          <div className="text-[#8B95A1]">TLV 거부 확장 (4종)</div>
-                          <div className="mt-0.5 truncate font-bold text-[#F04452]">
-                            {TOKEN_EXTENSIONS.rejected.map((r) => r.name).join(" · ")}
-                          </div>
-                        </div>
-                      </div>
-                      <a
-                        href="https://github.com/ezboom1111/eave-protocol/tree/main/programs/eave_vault"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#191F28] py-2.5 text-[12px] font-bold text-white hover:bg-[#333D4B]"
-                      >
-                        GitHub에서 Anchor Rust 소스·테스트 보기
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-
-                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-4">
-                      <div className="flex items-center gap-2 text-[13px] font-bold text-[#191F28]">
-                        <ShieldCheck className="h-4 w-4 text-[#03B26C]" />
-                        로컬 검증 &amp; Devnet 실행 명령
-                      </div>
-                      <pre className="mt-2 overflow-x-auto rounded-[10px] bg-[#F2F4F6] p-3 font-mono text-[11px] text-[#191F28]">
-{`node scripts/verify-invariants.mjs  # 1,879 불변식 PASS
-npm run devnet:run                  # Token-2022 8단계 TX`}
-                      </pre>
+                    <div className="px-5 pb-5 pt-1 text-[12.5px] leading-[1.65] text-[#94A3B8]">
+                      Spiko(Amundi)도 솔라나에서 쓰는 동일한 Token-2022 두 확장(
+                      <span className="font-mono text-[#70FFC0]">DefaultAccountState::Frozen</span> +{" "}
+                      <span className="font-mono text-[#F5B942]">PausableConfig</span>)만 사용해
+                      관측월 선행매매 봇을 체인 레벨에서 차단합니다.
                     </div>
                   </div>
+
+                  {/* Anchor Rust Reference Vault */}
+                  <div className="glass-panel rounded-[20px] p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#F1F5F9]">
+                        <Code2 className="h-4 w-4 text-[#5B9BFF]" />
+                        메인넷 전환용 Anchor Rust 볼트 참조 구현
+                      </div>
+                      <span className="rounded-full border border-[#5B9BFF]/35 bg-[#5B9BFF]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#AAC7FF]">
+                        미감사 소스 공개
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[12px] leading-[1.6] text-[#94A3B8]">
+                      해커톤 데모는 운영자 서명 네이티브 Token-2022로 8단계를 검증하며, GitHub{" "}
+                      <span className="font-mono text-[#E1E2EA]">
+                        programs/eave_vault/src/lib.rs
+                      </span>
+                      에 멀티 마켓 PDA 볼트(7일 이의제기 타임스탬프 · u128 정수 보존 강제) 참조
+                      구현과 단위 테스트를 함께 공개했습니다.
+                    </p>
+                    <div className="mt-3.5 grid grid-cols-2 gap-2.5 font-mono text-[11px]">
+                      <div className="rounded-[12px] border border-white/[0.07] bg-[#070A11] p-3">
+                        <div className="text-[#64748B]">cargo test / idl-build</div>
+                        <div className="mt-1 font-semibold text-[#70FFC0]">
+                          {ANCHOR_VERIFICATION.fullCrate.passed}/{ANCHOR_VERIFICATION.fullCrate.passed}{" "}
+                          · {ANCHOR_VERIFICATION.idlBuild.passed}/{ANCHOR_VERIFICATION.idlBuild.passed}{" "}
+                          PASS
+                        </div>
+                      </div>
+                      <div className="rounded-[12px] border border-white/[0.07] bg-[#070A11] p-3">
+                        <div className="text-[#64748B]">TLV 거부 확장 (4종)</div>
+                        <div className="mt-1 truncate font-semibold text-[#FF8A95]">
+                          {TOKEN_EXTENSIONS.rejected.map((r) => r.name).join(" · ")}
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href="https://github.com/ezboom1111/eave-protocol/tree/main/programs/eave_vault"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-[11px] border border-white/[0.12] bg-white/[0.05] py-2.5 text-[12.5px] font-semibold text-[#F1F5F9] transition hover:border-[#10E5A0]/45 hover:text-[#70FFC0]"
+                    >
+                      GitHub에서 Anchor Rust 소스·테스트 보기
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+
+                  {/* CLI Verification Card */}
+                  <div className="glass-panel rounded-[20px] p-5">
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#F1F5F9]">
+                      <ShieldCheck className="h-4 w-4 text-[#10E5A0]" />
+                      로컬 불변량 검증 &amp; Devnet 실행 명령
+                    </div>
+                    <pre className="mt-2.5 overflow-x-auto rounded-[12px] border border-white/[0.06] bg-[#05070B] p-3.5 font-mono text-[11px] leading-[1.6] text-[#CBD5E1]">
+{`node scripts/verify-invariants.mjs  # 1,879 불변식 PASS
+npm run devnet:run                  # Token-2022 8단계 TX`}
+                    </pre>
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
+              </div>
+            )}
+          </>
         )}
       </main>
+
+      {/* Subtle Institutional Compliance Footer */}
+      <footer className="mt-10 border-t border-white/[0.06] bg-[#05070B]/80">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-[11px] text-[#64748B] md:px-8">
+          <div className="flex items-center gap-2">
+            <Shield className="h-3.5 w-3.5 text-[#10E5A0]/70" />
+            <span>
+              글로벌 솔라나 레일은 비미국·비한국 KYC 지갑 전용이며, 한국은 인가 증권사 B2B
+              화이트라벨 DLB(2027년 이후 협의 대상)로 분리합니다.
+            </span>
+          </div>
+          <span className="font-mono text-[10.5px]">
+            Eave Protocol · Busan Blockchain Hackathon 2026
+          </span>
+        </div>
+      </footer>
 
       {/* 10-Second Persona Recommendation Modal */}
       <PersonaWizardModal

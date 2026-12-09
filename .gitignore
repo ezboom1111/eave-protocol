@@ -10,3 +10,4 @@ programs/**/target/
 tsconfig.tsbuildinfo
 .vercel
 *.log
+stitch_exports/

@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
           amount: amountKrw,
           result: "BLOCKED" as const,
           errorCode: "0x11 Account is frozen",
-          message: "비미국·비한국 KYC 미통과 지갑 — Token-2022 DefaultAccountState::Frozen 즉시 거부",
+          message: "비미국·비한국 KYC 미통과 지갑 · Token-2022 DefaultAccountState::Frozen 즉시 거부",
           computeUnits: 1412,
         },
         ...state.transferLogs,

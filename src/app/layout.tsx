@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Eave — 원금은 국채에, 이자만 집값 기준선에 거는 주거 연동 저축",
+  title: "Eave | 부산 부동산 지수 연동 수익 프로토콜",
   description:
-    "청산 없이 이자만 나누는 Solana 기반 도시 주택지수 기준선 저축 프로토콜 (Busan Blockchain Hackathon 2026 · Track 2 Solana Venture)",
+    "원금은 국채에 보관하고 이자만 부산 7개 권역 주택·상가·오피스 지수 기준선에 나누는 Solana 기반 저축 프로토콜 (Busan Blockchain Hackathon 2026 · Track 02 Solana Venture)",
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko">
+    <html lang="ko" className="dark">
       <head>
         <link
           rel="stylesheet"
@@ -24,11 +24,11 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="font-sans antialiased bg-white text-[#191F28] selection:bg-[#191F28] selection:text-white">
+      <body className="min-h-screen bg-[#06080D] font-sans text-[#E1E2EA] antialiased selection:bg-[#10E5A0]/20 selection:text-[#70FFC0]">
         {children}
       </body>
     </html>

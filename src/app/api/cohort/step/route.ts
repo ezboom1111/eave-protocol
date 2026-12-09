@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
             phase: "PAUSED_OBSERVATION",
             timestamp: nowStr(),
             label: "관측월 개시 · Token-2022 PausableConfig::Pause (O(1), 1,683 CU)",
-            detail: "단일 명령으로 eaveUP / eaveDOWN 민트 전체 전송 일시정지 — 실거래 선행 봇 차단",
+            detail: "단일 명령으로 eaveUP / eaveDOWN 민트 전체 전송 일시정지 · 실거래 선행 봇 차단",
             hash: `pause:${state.clearing.inputSha256.slice(0, 16)}`,
           },
         ],
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
         result: isPaused ? ("BLOCKED" as const) : ("ALLOWED" as const),
         errorCode: isPaused ? "0x43 Paused on this mint" : "0x00 OK",
         message: isPaused
-          ? "관측월 O(1) 일시정지 상태 — KYC 지갑 간 전송도 체인 레벨에서 즉시 차단 (1,683 CU)"
+          ? "관측월 O(1) 일시정지 상태 · KYC 지갑 간 전송도 체인 레벨에서 즉시 차단 (1,683 CU)"
           : "관측월 전(비정지 상태)이므로 KYC 허용 지갑 간 전송 허용",
         computeUnits: isPaused ? 1683 : 2104,
       };

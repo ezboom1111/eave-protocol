@@ -3,38 +3,155 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --eave-canvas: #06080d;
+    --eave-surface: #0c1018;
+    --eave-surface-elevated: #121722;
+    --eave-border: rgba(255, 255, 255, 0.08);
+    --eave-emerald: #10e5a0;
+    --eave-emerald-text: #70ffc0;
+    --eave-blue: #5b9bff;
+    --eave-blue-text: #aac7ff;
+    --eave-amber: #f5b942;
+    --eave-coral: #ff6b78;
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
   }
+
   body {
-    background-color: #ffffff;
-    color: #191f28;
+    background-color: #06080d;
+    color: #e1e2ea;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
 
-/* Clean custom range input matching Toss / Ondo precision */
+/* Stitch-grade precision glass surfaces */
+.glass-panel {
+  background: rgba(12, 16, 24, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-subtle {
+  background: rgba(17, 22, 33, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.hairline-border {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.emerald-glow {
+  box-shadow: 0 0 36px rgba(16, 229, 160, 0.08);
+}
+
+.blue-glow {
+  box-shadow: 0 0 36px rgba(91, 155, 255, 0.09);
+}
+
+.ambient-emerald-text {
+  text-shadow: 0 0 32px rgba(16, 229, 160, 0.28);
+}
+
+.ambient-blue-text {
+  text-shadow: 0 0 32px rgba(91, 155, 255, 0.28);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Stitch Obsidian Precision Sliders */
 input[type="range"].eave-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #10b981 0%, #94a3b8 48%, #3182f6 100%);
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(91, 155, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(16, 229, 160, 0.65) 100%
+  );
   outline: none;
+  cursor: pointer;
 }
+
 input[type="range"].eave-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 3px solid #191f28;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #10e5a0;
+  border: 3px solid #06080d;
+  box-shadow: 0 0 18px rgba(16, 229, 160, 0.6);
   cursor: pointer;
-  transition: transform 0.12s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-input[type="range"].eave-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.08);
+
+input[type="range"].eave-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 24px rgba(16, 229, 160, 0.85);
+}
+
+input[type="range"].eave-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #10e5a0;
+  border: 3px solid #06080d;
+  box-shadow: 0 0 18px rgba(16, 229, 160, 0.6);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="range"].eave-slider-blue {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(91, 155, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0.14) 55%,
+    rgba(16, 229, 160, 0.4) 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].eave-slider-blue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #5b9bff;
+  border: 3px solid #06080d;
+  box-shadow: 0 0 18px rgba(91, 155, 255, 0.6);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="range"].eave-slider-blue::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #5b9bff;
+  border: 3px solid #06080d;
+  box-shadow: 0 0 18px rgba(91, 155, 255, 0.6);
+  cursor: pointer;
 }
