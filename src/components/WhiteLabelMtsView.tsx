@@ -27,6 +27,12 @@ export default function WhiteLabelMtsView({ state }: WhiteLabelMtsViewProps) {
   const [mtsSubmitted, setMtsSubmitted] = useState<boolean>(false);
 
   const liveK = state.clearing.clearingKPct;
+  const assetLabel =
+    state.assetCategory === "COMMERCIAL_RETAIL"
+      ? "상가 수익률 연동"
+      : state.assetCategory === "COMMERCIAL_OFFICE"
+      ? "오피스 임대 연동"
+      : "집값 연동";
 
   const mtsPayoff = useMemo(
     () => computePayoff(mtsChangePct, liveK),
@@ -54,10 +60,13 @@ export default function WhiteLabelMtsView({ state }: WhiteLabelMtsViewProps) {
           issuerRole: "Licensed KR Securities Firm (e.g. DB증권 협의 대상)",
           eaveRole: "White-Label UI Widget + Solana Clearing Baseline Feed + Settlement Engine",
           blockchainInKorea: false,
-          underlyingIndex: "REB_BUSAN_HAEUNDAE_APT_TX_INDEX_FIRST_PRINT",
+          marketId: state.marketId,
+          assetCategory: state.assetCategory,
+          underlyingIndex: state.indexName,
           solanaOracleFeed: {
             sourceCohort: state.cohortId,
-            liveClearingBaselineK: `+${liveK.toFixed(1)}%`,
+            liveClearingBaselineK: `${liveK >= 0 ? "+" : ""}${liveK.toFixed(1)}%`,
+            bandRange: `${state.bandMinPct >= 0 ? "+" : ""}${state.bandMinPct.toFixed(1)}% ~ ${state.bandMaxPct >= 0 ? "+" : ""}${state.bandMaxPct.toFixed(1)}%`,
             settlementBand: `±${state.settlementBandPct}%`,
             inputSha256: state.clearing.inputSha256,
           },
@@ -240,7 +249,7 @@ export default function WhiteLabelMtsView({ state }: WhiteLabelMtsViewProps) {
                   증권사 특판 원금지급형 DLB (화이트라벨 예시)
                 </div>
                 <div className="text-[16px] font-bold tracking-tight">
-                  부산 해운대 집값 연동 1년 DLB
+                  {state.shortLabel} {assetLabel} 1년 DLB
                 </div>
               </div>
               <span className="rounded-md bg-white/15 px-2 py-1 font-mono text-[10px] font-bold">
@@ -265,10 +274,10 @@ export default function WhiteLabelMtsView({ state }: WhiteLabelMtsViewProps) {
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="font-mono text-[22px] font-bold text-[#191F28]">
-                      +{liveK.toFixed(1)}%
+                      {liveK >= 0 ? "+" : ""}{liveK.toFixed(1)}%
                     </span>
                     <span className="text-[11px] font-semibold text-[#03B26C]">
-                      밴드 +0~+4% · 1년 만기
+                      밴드 {state.bandMinPct >= 0 ? "+" : ""}{state.bandMinPct.toFixed(1)}~+{state.bandMaxPct.toFixed(1)}% · 1년
                     </span>
                   </div>
                 </div>
@@ -337,7 +346,7 @@ export default function WhiteLabelMtsView({ state }: WhiteLabelMtsViewProps) {
 
               <div className="mt-4">
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="font-semibold text-[#4E5968]">1년 뒤 해운대 집값</span>
+                  <span className="font-semibold text-[#4E5968]">1년 뒤 {state.shortLabel} 지수 변화</span>
                   <span
                     className={`font-mono font-bold ${
                       mtsChangePct >= 0 ? "text-[#F04452]" : "text-[#3182F6]"

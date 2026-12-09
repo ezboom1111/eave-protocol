@@ -1,0 +1,42 @@
+[package]
+name = "eave_vault"
+version = "0.1.0"
+description = "Eave Protocol V4.1 - Anchor PDA cohort vault reference implementation (UNAUDITED, NOT DEPLOYED)"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# 투명성 고지: 해커톤 Devnet 라이브 검증은 운영자 서명 네이티브 Token-2022 8단계로 실행하며,
+# 본 programs/eave_vault는 메인넷 전환 및 외부 보안 감사(Audit) 대비용
+# Anchor PDA 볼트 참조 구현입니다(미감사·Devnet 미배포).
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "eave_vault"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+# Anchor 0.31 매크로가 참조하는 cfg 이름 (unexpected_cfgs 경고 방지용 빈 feature)
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+# 감사 재현성을 위해 정확한 버전 고정
+anchor-lang = "=0.31.1"
+# token_interface는 SPL Token·Token-2022 프로그램 ID를 모두 참조하므로 두 feature가 함께 필요하다
+anchor-spl = { version = "=0.31.1", default-features = false, features = ["token", "token_2022"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
+
+[profile.release]
+# 릴리스 빌드에서도 정수 오버플로를 패닉으로 잡는다 (math 모듈은 checked 연산을 별도로 사용)
+overflow-checks = true
+lto = "fat"
+codegen-units = 1

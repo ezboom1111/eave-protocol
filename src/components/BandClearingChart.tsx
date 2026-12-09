@@ -51,7 +51,9 @@ export default function BandClearingChart({
   const kX = xOf(clearing.clearingKPct);
   const kY = yOf(clearing.matchedPerSideKrw);
 
-  const ticksX = [0, 1, 2, 3, 4];
+  const ticksX = Array.from({ length: 5 }, (_, i) =>
+    Number((bandMinPct + ((bandMaxPct - bandMinPct) * i) / 4).toFixed(1))
+  );
   const ticksY = [0, yMax / 2, yMax];
 
   return (
@@ -59,7 +61,7 @@ export default function BandClearingChart({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.07em] text-[#8B95A1]">
-            ELASTIC CLEARING CURVE · BAND +{bandMinPct.toFixed(1)}% ~ +{bandMaxPct.toFixed(1)}%
+            ELASTIC CLEARING CURVE · BAND {bandMinPct >= 0 ? "+" : ""}{bandMinPct.toFixed(1)}% ~ {bandMaxPct >= 0 ? "+" : ""}{bandMaxPct.toFixed(1)}%
           </span>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-semibold">
@@ -155,7 +157,7 @@ export default function BandClearingChart({
             textAnchor="middle"
             className="fill-white font-mono text-[10.5px] font-bold"
           >
-            확정 K* +{clearing.clearingKPct.toFixed(1)}%
+            확정 K* {clearing.clearingKPct >= 0 ? "+" : ""}{clearing.clearingKPct.toFixed(1)}%
           </text>
         </g>
 
@@ -168,7 +170,7 @@ export default function BandClearingChart({
             textAnchor="middle"
             className="fill-[#8B95A1] font-mono text-[10.5px]"
           >
-            +{k.toFixed(1)}%
+            {k >= 0 ? "+" : ""}{k.toFixed(1)}%
           </text>
         ))}
       </svg>

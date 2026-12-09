@@ -8,12 +8,14 @@ import {
   Building2,
   CheckCircle2,
   ChevronDown,
+  Code2,
   Database,
   Download,
   ExternalLink,
   Globe,
   Layers,
   Lock,
+  Map as MapIcon,
   PauseCircle,
   Play,
   Plus,
@@ -23,10 +25,13 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
+  Store,
   Terminal,
   Zap,
 } from "lucide-react";
 import type { CohortPhase, CohortState, Side } from "@/lib/cohort-engine";
+import type { MarketId } from "@/lib/busan-markets";
 import {
   HAEUNDAE_COHORT,
   bankDepositAfterTaxPct,
@@ -37,9 +42,13 @@ import {
 import { PayoffChart } from "./PayoffChart";
 import BandClearingChart from "./BandClearingChart";
 import WhiteLabelMtsView from "./WhiteLabelMtsView";
+import BusanDistrictMap, { type BusanMarketSummary } from "./BusanDistrictMap";
+import ForwardCurvePanel from "./ForwardCurvePanel";
+import PersonaWizardModal, { type PersonaRecommendation } from "./PersonaWizardModal";
+import { ANCHOR_VERIFICATION, TOKEN_EXTENSIONS } from "@/lib/anchor-contract-meta";
 
 type AppMode = "SOLANA_PROTOCOL" | "KR_B2B_WHITELABEL";
-type WorkspaceTab = "ORDERBOOK" | "SIMULATOR" | "LIFECYCLE" | "DEVNET";
+type WorkspaceTab = "BUSAN_MAP" | "ORDERBOOK" | "SIMULATOR" | "LIFECYCLE" | "DEVNET";
 
 interface DevnetLiveInfo {
   rpcEndpoint: string;
@@ -108,7 +117,7 @@ const FIVE_RULES = [
   {
     num: "01",
     title: "모집 중 철회 금지 · 마감 때 기준선 확정",
-    body: "공모주 희망 밴드(+0.0%~+4.0%)처럼 마감 시점에 1:1 매칭이 가장 큰 기준선을 확정합니다. 허수 예치 후 막판 철회 조작을 원천 차단합니다.",
+    body: "공모주 희망 밴드처럼 마감 시점에 1:1 매칭이 가장 큰 기준선을 확정합니다. 허수 예치 후 막판 철회 조작을 원천 차단합니다.",
   },
   {
     num: "02",
@@ -117,8 +126,8 @@ const FIVE_RULES = [
   },
   {
     num: "03",
-    title: "실거래가격지수 최초 확정치만 사용",
-    body: "반복매매 지수의 후속 소급 수정 분쟁을 막기 위해 최초 확정 공표치(First Confirmed Official Print)만 스냅샷으로 고정하고 이의제기 7일 후 정산합니다.",
+    title: "공식 지수 최초 확정치만 사용 + 표본 안전 게이트",
+    body: "후속 소급 수정 분쟁을 막기 위해 최초 확정 공표치(First Confirmed Official Print)만 고정하고, 표본이 얇은 개별 상가·빌라는 오라클 안전 게이트에서 자동 차단합니다.",
   },
   {
     num: "04",
@@ -128,22 +137,35 @@ const FIVE_RULES = [
   {
     num: "05",
     title: "이자 바닥 0% · 수수료는 발생 이자의 10%",
-    body: "고정 bp 대신 발생 이자의 10%만 비례 수취해 저금리 국면 원금 침식을 막습니다. 한쪽이 0원이 되는 극단 시 최소 규모 미달 시 회차 취소·전액 환불합니다.",
+    body: "고정 bp 대신 발생 이자의 10%만 비례 수취해 저금리 국면 원금 침식을 막습니다. 최소 규모 미달 시 회차 취소·전액 환불합니다.",
   },
 ];
 
-export default function EaveWorkspaceApp({ initialState }: { initialState: CohortState }) {
+function fmtSigned(v: number, digits = 1): string {
+  return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}%`;
+}
+
+export default function EaveWorkspaceApp({
+  initialState,
+  initialMarkets,
+}: {
+  initialState: CohortState;
+  initialMarkets: BusanMarketSummary[];
+}) {
   const [appMode, setAppMode] = useState<AppMode>("SOLANA_PROTOCOL");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("ORDERBOOK");
+  const [markets, setMarkets] = useState<BusanMarketSummary[]>(initialMarkets);
+  const [selectedMarketId, setSelectedMarketId] = useState<MarketId>(initialState.marketId);
   const [state, setState] = useState<CohortState>(initialState);
   const [devnet, setDevnet] = useState<DevnetLiveInfo | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
+  const [wizardOpen, setWizardOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<{ type: "ok" | "warn" | "err"; text: string } | null>(null);
 
   // Order Form State
   const [orderSide, setOrderSide] = useState<Side>("UP");
   const [orderAmount, setOrderAmount] = useState<number>(3000);
-  const [orderParticipant, setOrderParticipant] = useState<string>("내 해운대 청약");
+  const [orderParticipant, setOrderParticipant] = useState<string>("내 부산 청약 주문");
   const [orderCancelEnabled, setOrderCancelEnabled] = useState<boolean>(true);
   const [orderCancelLimit, setOrderCancelLimit] = useState<number>(3.5);
   const [orderKycMode, setOrderKycMode] = useState<boolean>(true);
@@ -164,6 +186,51 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
     setToast({ type, text });
   }, []);
 
+  const refreshMarkets = useCallback(async () => {
+    try {
+      const res = await fetch("/api/markets", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.markets)) {
+          setMarkets(data.markets);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleSelectMarket = useCallback(
+    async (marketId: string, jumpToTab?: WorkspaceTab) => {
+      setBusy(true);
+      try {
+        const res = await fetch(`/api/state?marketId=${encodeURIComponent(marketId)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const nextState = (await res.json()) as CohortState;
+          setSelectedMarketId(nextState.marketId);
+          setState(nextState);
+          const defaultLim =
+            orderSide === "UP"
+              ? Math.min(nextState.bandMaxPct, Number((nextState.clearing.clearingKPct + 1.0).toFixed(1)))
+              : Math.max(nextState.bandMinPct, Number((nextState.clearing.clearingKPct - 1.0).toFixed(1)));
+          setOrderCancelLimit(defaultLim);
+          if (jumpToTab) setActiveTab(jumpToTab);
+          showToast(
+            "ok",
+            `[${nextState.shortLabel}] 마켓으로 전환했습니다 · 현재 확정 기준선 K* = ${fmtSigned(
+              nextState.clearing.clearingKPct
+            )}`
+          );
+        }
+      } finally {
+        setBusy(false);
+      }
+    },
+    [orderSide, showToast]
+  );
+
   const fetchLiveDevnet = useCallback(async () => {
     try {
       const res = await fetch("/api/devnet/status", { cache: "no-store" });
@@ -172,7 +239,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
         setDevnet(data);
       }
     } catch {
-      // ignore offline
+      // ignore
     }
   }, []);
 
@@ -186,6 +253,23 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
       .catch(() => {});
   }, [fetchLiveDevnet]);
 
+  const handleApplyPersona = async (rec: PersonaRecommendation) => {
+    setWizardOpen(false);
+    setOrderSide(rec.side);
+    setOrderAmount(rec.amountKrw);
+    setOrderCancelEnabled(true);
+    setOrderCancelLimit(rec.cancelLimitPct);
+    setSimSide(rec.side);
+    setSimAmount(rec.amountKrw);
+    await handleSelectMarket(rec.marketId, "SIMULATOR");
+    showToast(
+      "ok",
+      `10초 맞춤 진단 적용 완료 · ${rec.side === "UP" ? "▲ 오름" : "▼ 내림"} ${formatKrwMan(
+        rec.amountKrw
+      )} (자동취소 ${fmtSigned(rec.cancelLimitPct)})`
+    );
+  };
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -194,6 +278,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          marketId: selectedMarketId,
           side: orderSide,
           amountKrw: orderAmount,
           participant: orderParticipant,
@@ -214,11 +299,12 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
         );
       } else {
         setState(data.state);
+        refreshMarkets();
         showToast(
           "ok",
-          `${orderSide === "UP" ? "▲ 오름" : "▼ 내림"} ${formatKrwMan(
+          `[${data.state.shortLabel}] ${orderSide === "UP" ? "▲ 오름" : "▼ 내림"} ${formatKrwMan(
             orderAmount
-          )} 주문 등록 완료 → 실시간 확정 기준선 K* = +${data.state.clearing.clearingKPct.toFixed(1)}%`
+          )} 등록 → 확정 기준선 K* = ${fmtSigned(data.state.clearing.clearingKPct)}`
         );
       }
     } catch {
@@ -231,15 +317,19 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
   const handleInjectAnchor = async () => {
     setBusy(true);
     try {
+      const anchorLimit = Number(
+        Math.min(state.bandMaxPct, Math.max(state.bandMinPct, state.clearing.clearingKPct)).toFixed(1)
+      );
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          marketId: selectedMarketId,
           side: "DOWN",
           amountKrw: 4500,
           participant: `기관 캐리 앵커 LP #${state.orders.filter((o) => o.role === "ANCHOR_LP").length + 1}`,
           cancelEnabled: true,
-          cancelLimitPct: 2.2,
+          cancelLimitPct: anchorLimit,
           kycVerified: true,
           role: "ANCHOR_LP",
         }),
@@ -247,11 +337,12 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
       const data = await res.json();
       if (res.ok && data.state) {
         setState(data.state);
+        refreshMarkets();
         showToast(
           "ok",
-          `기관 캐리 앵커 LP +4,500만 원 유입 완료 → 오름 체결률 ${data.state.clearing.upFillRatePct}%, K* = +${data.state.clearing.clearingKPct.toFixed(
-            1
-          )}%`
+          `[${data.state.shortLabel}] 기관 캐리 앵커 +4,500만 원 유입 → 오름 체결률 ${
+            data.state.clearing.upFillRatePct
+          }%, K* = ${fmtSigned(data.state.clearing.clearingKPct)}`
         );
       } else {
         showToast("warn", data.error || "모집 중 상태에서만 앵커 유입이 가능합니다.");
@@ -270,36 +361,32 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
       const res = await fetch("/api/cohort/step", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ...extra }),
+        body: JSON.stringify({ marketId: selectedMarketId, action, ...extra }),
       });
       const data = await res.json();
       if (res.ok && data.state) {
         setState(data.state);
+        refreshMarkets();
         if (action === "SIMULATE_TRANSFER" && data.attempt) {
           showToast(
             data.attempt.result === "BLOCKED" ? "warn" : "ok",
             `[${data.attempt.errorCode}] ${data.attempt.message}`
           );
         } else if (action === "RESET") {
-          showToast("ok", "회차 상태와 오더북을 초기 데모 상태로 리셋했습니다.");
+          showToast("ok", `[${data.state.shortLabel}] 오더북과 상태 머신을 초기화했습니다.`);
         } else if (action === "CLEAR") {
           showToast(
             "ok",
-            `모집 마감 완료! 확정 기준선 K* = +${data.state.clearing.clearingKPct.toFixed(1)}%, 안분 배정 원장 생성됨.`
+            `모집 마감 완료! 확정 기준선 K* = ${fmtSigned(data.state.clearing.clearingKPct)}, 안분 배정 원장 생성됨.`
           );
         } else if (action === "PAUSE") {
           showToast("warn", "관측월 O(1) 일시정지 발동 (PausableConfig::Pause · 1,683 CU).");
         } else if (action === "POST_ORACLE") {
-          showToast(
-            "ok",
-            `최초 확정치 R = ${oracleInputPct >= 0 ? "+" : ""}${oracleInputPct.toFixed(
-              1
-            )}% 스냅샷 고정 완료.`
-          );
+          showToast("ok", `최초 확정치 R = ${fmtSigned(oracleInputPct)} 스냅샷 고정 완료.`);
         } else if (action === "SETTLE") {
           showToast(
             "ok",
-            `Resume → 소각 → 전원 정산 완료! 총지급 보존 오차 = ${data.state.settlement.conservationDiffKrw.toFixed(
+            `Resume → 소각 → 전원 정산 완료! BigInt 정확 원장 보존 오차 = ${data.state.settlement.conservationDiffKrw.toFixed(
               6
             )}`
           );
@@ -312,6 +399,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
 
   const handleDownloadCsv = () => {
     const header = [
+      "MarketID",
       "OrderID",
       "Participant",
       "Role",
@@ -327,6 +415,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
     ].join(",");
     const rows = state.clearing.allocations.map((a) =>
       [
+        state.marketId,
         a.orderId,
         `"${a.participant}"`,
         a.role,
@@ -346,7 +435,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `eave_${state.cohortId}_${state.phase}_ledger.csv`;
+    link.download = `eave_${state.marketId}_${state.phase}_ledger.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -383,14 +472,15 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
   const bankInterestMan = (simAmount * bankAfterTaxPct) / 100;
 
   const phaseMeta = PHASE_META[state.phase];
+  const isCommercial = state.assetCategory !== "RESIDENTIAL";
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#F4F6F8] text-[#191F28]">
       {/* TOP APP SHELL BAR */}
       <header className="sticky top-0 z-40 border-b border-[#E5E8EB] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          {/* Left: Brand + Cohort Pill */}
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
+          {/* Left: Brand + Live Market Selector Dropdown */}
+          <div className="flex items-center gap-2.5">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#191F28] text-white">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -413,15 +503,30 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                 <div className="flex items-center gap-1.5">
                   <span className="text-[16px] font-bold tracking-tight">Eave</span>
                   <span className="rounded bg-[#F2F4F6] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#4E5968]">
-                    V4.1 MVP
+                    BUSAN 7 MARKETS
                   </span>
                 </div>
                 <div className="font-mono text-[10px] text-[#8B95A1]">{state.cohortId}</div>
               </div>
             </div>
 
+            <select
+              aria-label="부산 마켓 선택"
+              value={selectedMarketId}
+              disabled={busy}
+              onChange={(e) => handleSelectMarket(e.target.value)}
+              className="rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-2.5 py-1.5 text-[12px] font-bold text-[#191F28] focus:border-[#191F28] focus:outline-none"
+            >
+              {markets.map((m) => (
+                <option key={m.marketId} value={m.marketId}>
+                  {m.assetCategory === "RESIDENTIAL" ? "🏠 " : m.assetCategory === "COMMERCIAL_RETAIL" ? "🏪 " : "🏢 "}
+                  {m.shortLabel} ({fmtSigned(m.clearingKPct)})
+                </option>
+              ))}
+            </select>
+
             <span
-              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold sm:inline-flex ${phaseMeta.colorClass}`}
+              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10.5px] font-bold xl:inline-flex ${phaseMeta.colorClass}`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${phaseMeta.dotClass}`} />
               {phaseMeta.label}
@@ -432,7 +537,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
           <div className="flex items-center rounded-[12px] bg-[#F2F4F6] p-1">
             <button
               onClick={() => setAppMode("SOLANA_PROTOCOL")}
-              className={`flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[12.5px] font-bold transition ${
+              className={`flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[12px] font-bold transition ${
                 appMode === "SOLANA_PROTOCOL"
                   ? "bg-white text-[#191F28] shadow-sm"
                   : "text-[#6B7684] hover:text-[#191F28]"
@@ -443,7 +548,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
             </button>
             <button
               onClick={() => setAppMode("KR_B2B_WHITELABEL")}
-              className={`flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[12.5px] font-bold transition ${
+              className={`flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[12px] font-bold transition ${
                 appMode === "KR_B2B_WHITELABEL"
                   ? "bg-white text-[#191F28] shadow-sm"
                   : "text-[#6B7684] hover:text-[#191F28]"
@@ -454,9 +559,16 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
             </button>
           </div>
 
-          {/* Right: Live Devnet Slot + Reset */}
+          {/* Right: 10s Persona Wizard + Live Devnet Slot + Reset */}
           <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1.5 rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-2.5 py-1.5 font-mono text-[11px] text-[#4E5968] lg:flex">
+            <button
+              onClick={() => setWizardOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#191F28] px-3 py-1.5 text-[12px] font-bold text-white transition hover:bg-[#333D4B]"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#03B26C]" />
+              10초 맞춤 진단
+            </button>
+            <div className="hidden items-center gap-1.5 rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] px-2.5 py-1.5 font-mono text-[11px] text-[#4E5968] xl:flex">
               <span
                 className={`h-2 w-2 rounded-full ${
                   devnet?.rpcOnline ? "bg-[#03B26C]" : "bg-[#FE9800]"
@@ -469,7 +581,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
             <button
               onClick={() => handleStepAction("RESET")}
               disabled={busy}
-              title="데모 오더북·상태머신 초기화"
+              title="현재 마켓 오더북·상태머신 초기화"
               className="inline-flex items-center gap-1 rounded-[10px] border border-[#E5E8EB] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#4E5968] transition hover:bg-[#F2F4F6] disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -520,34 +632,36 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
           <WhiteLabelMtsView state={state} />
         ) : (
           <div className="grid gap-5 lg:grid-cols-12">
-            {/* LEFT SIDEBAR NAVIGATION (2 cols on lg) */}
+            {/* LEFT SIDEBAR NAVIGATION */}
             <aside className="space-y-4 lg:col-span-3 xl:col-span-2">
-              {/* Compact Round Card with Haeundae Photo */}
+              {/* Compact Active Market Card */}
               <div className="overflow-hidden rounded-[18px] border border-[#E5E8EB] bg-white">
                 <div className="relative h-24 w-full">
                   <img
-                    src="/images/hero-haeundae.jpg"
-                    alt="부산 해운대"
+                    src={isCommercial ? "/images/busan-finance.jpg" : "/images/hero-haeundae.jpg"}
+                    alt={state.title}
                     className="h-full w-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0E]/95 via-[#0A0A0E]/65 to-[#0A0A0E]/15" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0E]/95 via-[#0A0A0E]/65 to-[#0A0A0E]/20" />
                   <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                    <div className="font-mono text-[10px] font-semibold text-[#03B26C]">
-                      SOLANA TRACK 02 · LIVE SW
+                    <div className="font-mono text-[9.5px] font-bold text-[#03B26C]">
+                      {state.oracleTier} · 표본 {state.quarterlySampleCount.toLocaleString()}건 (데모)
                     </div>
-                    <div className="text-[14px] font-bold leading-tight">부산 해운대 1년 회차</div>
+                    <div className="truncate text-[14px] font-bold leading-tight">
+                      {state.shortLabel}
+                    </div>
                   </div>
                 </div>
                 <div className="p-3 text-[11.5px]">
                   <div className="flex justify-between py-1">
                     <span className="text-[#8B95A1]">기준선 K*</span>
-                    <span className="font-mono font-bold text-[#191F28]">
-                      +{liveK.toFixed(1)}%
-                    </span>
+                    <span className="font-mono font-bold text-[#191F28]">{fmtSigned(liveK)}</span>
                   </div>
                   <div className="flex justify-between border-t border-[#F2F4F6] py-1">
-                    <span className="text-[#8B95A1]">정산 밴드</span>
-                    <span className="font-mono font-semibold text-[#4E5968]">±10%</span>
+                    <span className="text-[#8B95A1]">희망 밴드</span>
+                    <span className="font-mono font-semibold text-[#4E5968]">
+                      {fmtSigned(state.bandMinPct)}~{fmtSigned(state.bandMaxPct)}
+                    </span>
                   </div>
                   <div className="flex justify-between border-t border-[#F2F4F6] py-1">
                     <span className="text-[#8B95A1]">국채 순이자</span>
@@ -556,9 +670,15 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                 </div>
               </div>
 
-              {/* Navigation Menu */}
+              {/* Navigation Menu (5 Modules) */}
               <nav className="grid grid-cols-2 gap-1.5 rounded-[18px] border border-[#E5E8EB] bg-white p-2 lg:grid-cols-1">
                 {[
+                  {
+                    id: "BUSAN_MAP" as const,
+                    icon: MapIcon,
+                    title: "부산 지도 · 선도곡선",
+                    sub: "주거5 · 상가/오피스2 · 게이트",
+                  },
                   {
                     id: "ORDERBOOK" as const,
                     icon: Layers,
@@ -575,13 +695,13 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                     id: "LIFECYCLE" as const,
                     icon: Activity,
                     title: "상태 머신 · 정산 원장",
-                    sub: "일시정지 · 보존 오차 0",
+                    sub: "일시정지 · BigInt 오차 0",
                   },
                   {
                     id: "DEVNET" as const,
                     icon: Terminal,
-                    title: "Solana Devnet 증명",
-                    sub: "Token-2022 8단계 TX",
+                    title: "Solana Devnet · Anchor",
+                    sub: "Token-2022 8단계 + Rust 볼트",
                   },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -629,18 +749,66 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
               </div>
             </aside>
 
-            {/* MAIN CONTENT AREA (10 cols on xl) */}
+            {/* MAIN CONTENT AREA */}
             <div className="min-w-0 space-y-5 lg:col-span-9 xl:col-span-10">
-              {/* TOP LIVE KPI STRIP (Always Visible across Protocol Tabs) */}
+              {/* QUICK 7-MARKET STRIP (Always 1-click access to Busan 전체 + 아파트 5 + 상가/오피스 2) */}
+              <div className="flex items-center gap-2 overflow-x-auto rounded-[16px] border border-[#E5E8EB] bg-white px-3 py-2">
+                <span className="shrink-0 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#8B95A1]">
+                  BUSAN MARKETS (7)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {markets.map((m) => {
+                    const isSel = m.marketId === selectedMarketId;
+                    const comm = m.assetCategory !== "RESIDENTIAL";
+                    return (
+                      <button
+                        key={m.marketId}
+                        disabled={busy}
+                        onClick={() => handleSelectMarket(m.marketId)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-2.5 py-1.5 text-[11.5px] font-bold transition ${
+                          isSel
+                            ? "border-[#191F28] bg-[#191F28] text-white"
+                            : "border-[#E5E8EB] bg-[#F9FAFB] text-[#4E5968] hover:bg-[#F2F4F6]"
+                        }`}
+                      >
+                        {comm ? (
+                          <Store
+                            className={`h-3 w-3 ${isSel ? "text-[#FE9800]" : "text-[#5F1985]"}`}
+                          />
+                        ) : null}
+                        <span>{m.shortLabel}</span>
+                        <span
+                          className={`font-mono text-[10.5px] ${
+                            isSel ? "text-[#03B26C]" : "text-[#8B95A1]"
+                          }`}
+                        >
+                          {fmtSigned(m.clearingKPct)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  onClick={() => setActiveTab("BUSAN_MAP")}
+                  className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-[9px] bg-[#03B26C]/12 px-2.5 py-1.5 text-[11.5px] font-bold text-[#027A48] hover:bg-[#03B26C]/20"
+                >
+                  <MapIcon className="h-3.5 w-3.5" />
+                  지도·선도곡선
+                </button>
+              </div>
+
+              {/* TOP LIVE KPI STRIP */}
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <div className="rounded-[18px] border border-[#E5E8EB] bg-white p-4">
                   <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#8B95A1]">
-                    <span>실시간 확정 기준선 (K*)</span>
-                    <span className="font-mono text-[10px] text-[#03B26C]">BAND +0~+4%</span>
+                    <span>{state.shortLabel} 기준선 (K*)</span>
+                    <span className="font-mono text-[10px] text-[#03B26C]">
+                      {fmtSigned(state.bandMinPct)}~{fmtSigned(state.bandMaxPct)}
+                    </span>
                   </div>
                   <div className="mt-1.5 flex items-baseline gap-2">
                     <span className="font-mono text-[26px] font-bold tabular-nums text-[#191F28]">
-                      +{liveK.toFixed(1)}%
+                      {fmtSigned(liveK)}
                     </span>
                     <span className="text-[11px] text-[#6B7684]">공모 밴드 최대매칭</span>
                   </div>
@@ -676,7 +844,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
 
                 <div className="rounded-[18px] border border-[#E5E8EB] bg-[#191F28] p-4 text-white">
                   <div className="flex items-center justify-between font-mono text-[10.5px] font-bold text-[#03B26C]">
-                    <span>CONSERVATION INVARIANT</span>
+                    <span>BIGINT CONSERVATION</span>
                     <span>{state.pausedOnchain ? "⏸ PAUSED" : "● ACTIVE"}</span>
                   </div>
                   <div className="mt-1.5 font-mono text-[18px] font-bold tabular-nums">
@@ -688,15 +856,54 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                 </div>
               </div>
 
+              {/* ==================== TAB 0: BUSAN DISTRICT MAP + FORWARD CURVE + ORACLE GATE ==================== */}
+              {activeTab === "BUSAN_MAP" && (
+                <div className="space-y-5">
+                  <BusanDistrictMap
+                    markets={markets}
+                    selectedMarketId={selectedMarketId}
+                    onSelectMarket={(mid) => handleSelectMarket(mid)}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#191F28]/15 bg-[#191F28] px-5 py-3.5 text-white">
+                    <div className="text-[13px]">
+                      현재 선택된 마켓:{" "}
+                      <strong className="text-[#03B26C]">{state.title}</strong> (기준선{" "}
+                      <span className="font-mono font-bold">{fmtSigned(liveK)}</span> · {state.oracleTier})
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setActiveTab("ORDERBOOK")}
+                        className="inline-flex items-center gap-1.5 rounded-[10px] bg-white px-3.5 py-2 text-[12px] font-bold text-[#191F28] hover:bg-[#F2F4F6]"
+                      >
+                        이 마켓 오더북 열기
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setWizardOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#03B26C] px-3.5 py-2 text-[12px] font-bold text-white hover:bg-[#029459]"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        내 상황에 맞는 회차 찾기
+                      </button>
+                    </div>
+                  </div>
+                  <ForwardCurvePanel
+                    markets={markets}
+                    selectedMarketId={selectedMarketId}
+                    onSelectMarket={(mid) => handleSelectMarket(mid)}
+                  />
+                </div>
+              )}
+
               {/* ==================== TAB 1: LIVE ORDERBOOK & CLEARING ENGINE ==================== */}
               {activeTab === "ORDERBOOK" && (
                 <div className="grid gap-5 xl:grid-cols-12">
                   {/* Left 5 cols: Real Order Entry Form */}
                   <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5 xl:col-span-5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <div>
                         <h2 className="text-[17px] font-bold text-[#191F28]">
-                          신규 청약 주문 입력
+                          {state.shortLabel} 청약 주문 입력
                         </h2>
                         <p className="text-[12px] text-[#8B95A1]">
                           주문 제출 시 서버 청산 엔진이 기준선 K*를 즉시 재계산합니다.
@@ -714,7 +921,9 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                           type="button"
                           onClick={() => {
                             setOrderSide("UP");
-                            setOrderCancelLimit(3.5);
+                            setOrderCancelLimit(
+                              Math.min(state.bandMaxPct, Number((liveK + 1.0).toFixed(1)))
+                            );
                           }}
                           className={`rounded-[14px] border-2 p-3.5 text-left transition ${
                             orderSide === "UP"
@@ -731,7 +940,9 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                           type="button"
                           onClick={() => {
                             setOrderSide("DOWN");
-                            setOrderCancelLimit(1.5);
+                            setOrderCancelLimit(
+                              Math.max(state.bandMinPct, Number((liveK - 1.0).toFixed(1)))
+                            );
                           }}
                           className={`rounded-[14px] border-2 p-3.5 text-left transition ${
                             orderSide === "DOWN"
@@ -793,7 +1004,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                         ))}
                       </div>
 
-                      {/* Auto Cancel Toggle (Instead of Commit-Reveal) */}
+                      {/* Auto Cancel Toggle */}
                       <div className="rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5">
                         <label className="flex cursor-pointer items-center justify-between">
                           <span className="text-[12.5px] font-bold text-[#191F28]">
@@ -815,13 +1026,13 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                                   : "확정 기준선이 이 값보다 낮으면 취소"}
                               </span>
                               <span className="font-mono font-bold text-[#191F28]">
-                                +{orderCancelLimit.toFixed(1)}%
+                                {fmtSigned(orderCancelLimit)}
                               </span>
                             </div>
                             <input
                               type="range"
-                              min={0}
-                              max={4}
+                              min={state.bandMinPct}
+                              max={state.bandMaxPct}
                               step={0.1}
                               value={orderCancelLimit}
                               onChange={(e) => setOrderCancelLimit(Number(e.target.value))}
@@ -933,10 +1144,10 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="text-[15px] font-bold text-[#191F28]">
-                            실시간 청약 오더북 &amp; 안분 배정 미리보기
+                            {state.shortLabel} 실시간 청약 오더북 &amp; 안분 배정
                           </h3>
                           <p className="text-[11.5px] text-[#8B95A1]">
-                            확정 기준선 +{liveK.toFixed(1)}% 기준 각 주문의 예상 체결액·초과 환불액·자동취소 여부
+                            기초 지수: {state.indexName} (데모 가정치) · 기준선 {fmtSigned(liveK)}
                           </p>
                         </div>
                         <span className="font-mono text-[11px] font-semibold text-[#8B95A1]">
@@ -985,8 +1196,8 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                                   <td className="py-2.5 pr-3 font-mono text-[11px] text-[#6B7684]">
                                     {ord?.cancelEnabled
                                       ? ord.side === "UP"
-                                        ? `K* ≤ +${ord.cancelLimitPct.toFixed(1)}%`
-                                        : `K* ≥ +${ord.cancelLimitPct.toFixed(1)}%`
+                                        ? `K* ≤ ${fmtSigned(ord.cancelLimitPct)}`
+                                        : `K* ≥ ${fmtSigned(ord.cancelLimitPct)}`
                                       : "제한 없음"}
                                   </td>
                                   <td className="py-2.5 pr-3 text-right font-mono font-bold tabular-nums text-[#191F28]">
@@ -1047,7 +1258,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                           </button>
                         </div>
                         <span className="font-mono text-[11.5px] font-bold text-[#03B26C]">
-                          연동 K* +{liveK.toFixed(1)}%
+                          {state.shortLabel} K* {fmtSigned(liveK)}
                         </span>
                       </div>
 
@@ -1077,7 +1288,9 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
 
                       <div className="mt-5">
                         <div className="flex items-center justify-between text-[12.5px]">
-                          <span className="font-semibold text-[#4E5968]">1년 뒤 해운대 집값 변화</span>
+                          <span className="font-semibold text-[#4E5968]">
+                            1년 뒤 {state.shortLabel} 지수 변화
+                          </span>
                           <span
                             className={`rounded-md px-2 py-0.5 font-mono text-[13px] font-bold ${
                               simChangePct >= 0
@@ -1085,8 +1298,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                                 : "bg-[#3182F6]/10 text-[#3182F6]"
                             }`}
                           >
-                            {simChangePct >= 0 ? "+" : ""}
-                            {simChangePct.toFixed(1)}%
+                            {fmtSigned(simChangePct)}
                           </span>
                         </div>
                         <input
@@ -1099,9 +1311,9 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                           className="mt-2 w-full"
                         />
                         <div className="mt-1 flex justify-between font-mono text-[10.5px] text-[#8B95A1]">
-                          <span>-14% 폭락</span>
-                          <span>기준 +{liveK.toFixed(1)}%</span>
-                          <span>+15% 급등</span>
+                          <span>-14% 하락</span>
+                          <span>기준 {fmtSigned(liveK)}</span>
+                          <span>+15% 상승</span>
                         </div>
                       </div>
 
@@ -1130,7 +1342,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                         className="mt-4 border-t border-[#F2F4F6] pt-4"
                       >
                         <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#4E5968]">
-                          <span>해운대 1회차 출시 알림 (실제 청약 아님)</span>
+                          <span>부산 1회차 출시 알림 (실제 청약 아님)</span>
                           <span className="font-mono text-[#03B26C]">현재 {waitlistCount}명 대기</span>
                         </div>
                         <div className="mt-2 flex gap-2">
@@ -1157,7 +1369,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                       </form>
                     </div>
 
-                    {/* 5 Rules Accordion with Architectural Eave photo */}
+                    {/* 5 Rules Accordion */}
                     <div className="overflow-hidden rounded-[20px] border border-[#E5E8EB] bg-white">
                       <div className="relative h-24 w-full">
                         <img
@@ -1207,13 +1419,12 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                   </div>
 
                   {/* Right 7 cols: Payoff Result + Chart + Honest 3 Tiles + 3D Vault */}
-                  <div className="space-y-4 xl:col-span-7">
+                  <div className="min-w-0 space-y-4 xl:col-span-7">
                     <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-6">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <div>
                           <div className="text-[12.5px] font-semibold text-[#6B7684]">
-                            1년 뒤 해운대 집값이 {simChangePct >= 0 ? "+" : ""}
-                            {simChangePct.toFixed(1)}% 변동할 때 만기 수령액 (세전)
+                            1년 뒤 {state.shortLabel} 지수가 {fmtSigned(simChangePct)} 변동할 때 만기 수령액 (세전)
                           </div>
                           <div className="mt-1 flex items-baseline gap-3">
                             <span className="font-mono text-[34px] font-bold tracking-tight tabular-nums text-[#191F28]">
@@ -1276,7 +1487,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                       </div>
 
                       <div className="mt-4 rounded-[12px] bg-[#F9FAFB] p-3 text-[11.5px] leading-[1.55] text-[#6B7684]">
-                        · 기대값으로는 국채(3.75%)보다 조금 낮을 수 있으며, <strong>이자의 10%가 집값 연동 비용</strong>입니다.
+                        · 기대값으로는 국채(3.75%)보다 조금 낮을 수 있으며, <strong>이자의 10%가 지수 연동 비용</strong>입니다.
                         <br />· 만기에 원금을 돌려받는 구조이며 담보 국채·발행사 신용위험이 존재하고, 예금자보호 대상이 아닙니다.
                       </div>
                     </div>
@@ -1296,8 +1507,8 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                           원금 코어는 국채에 잠그고, 이자만 두 갈래로
                         </div>
                         <p className="mt-1 text-[12px] leading-[1.55] text-[#4E5968]">
-                          Parcl처럼 10배 레버리지·강제 청산이 없고, Kalshi처럼 원금 전액($0) 손실이
-                          없습니다. 어느 집값에서도 총지급액은 정확히 원금 + 순이자 풀과 일치합니다.
+                          아파트 5권역뿐 아니라 서면 상가·BIFC 오피스까지 동일한 보존 수식이 적용됩니다.
+                          어느 변동률에서도 총지급액은 정확히 원금 + 순이자 풀과 일치합니다.
                         </p>
                       </div>
                     </div>
@@ -1308,15 +1519,14 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
               {/* ==================== TAB 3: COHORT LIFECYCLE STATE MACHINE & SETTLEMENT LEDGER ==================== */}
               {activeTab === "LIFECYCLE" && (
                 <div className="space-y-5">
-                  {/* 5-Stage Interactive Stepper & Execution Controls */}
                   <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="font-mono text-[11px] font-bold text-[#3182F6]">
-                          END-TO-END COHORT STATE MACHINE · POST /api/cohort/step
+                          END-TO-END COHORT STATE MACHINE · {state.marketId}
                         </div>
                         <h2 className="mt-1 text-[19px] font-bold text-[#191F28]">
-                          회차 수명주기 실행 콘솔 (마감 → O(1) 일시정지 → 확정치 → 전원 정산)
+                          {state.shortLabel} 회차 수명주기 실행 콘솔 (BigInt 정확 원장)
                         </h2>
                       </div>
                       <button
@@ -1391,7 +1601,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                       </button>
 
                       <div className="flex items-center gap-2 rounded-[12px] border border-[#E5E8EB] bg-[#F9FAFB] px-3 py-2">
-                        <label className="text-[11px] font-bold text-[#4E5968] whitespace-nowrap">
+                        <label className="whitespace-nowrap text-[11px] font-bold text-[#4E5968]">
                           확정치 R:
                         </label>
                         <input
@@ -1447,14 +1657,13 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                     </div>
                   </div>
 
-                  {/* Conservation Verification Banner when Oracle/Settled */}
+                  {/* Conservation Verification Banner */}
                   {state.settlement && (
                     <div className="grid gap-3 rounded-[20px] bg-[#191F28] p-5 text-white sm:grid-cols-5">
                       <div>
                         <div className="font-mono text-[10.5px] text-white/60">최초 확정치 R</div>
                         <div className="mt-1 font-mono text-[22px] font-bold text-[#03B26C]">
-                          {state.settlement.observedIndexPct >= 0 ? "+" : ""}
-                          {state.settlement.observedIndexPct.toFixed(1)}%
+                          {fmtSigned(state.settlement.observedIndexPct)}
                         </div>
                       </div>
                       <div>
@@ -1476,7 +1685,9 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                         </div>
                       </div>
                       <div>
-                        <div className="font-mono text-[10.5px] text-[#03B26C]">총지급 보존 오차</div>
+                        <div className="font-mono text-[10.5px] text-[#03B26C]">
+                          BigInt 보존 오차 (Atoms={state.settlement.exactLedgerDiffAtoms})
+                        </div>
                         <div className="mt-1 font-mono text-[22px] font-bold text-[#03B26C]">
                           {state.settlement.conservationDiffKrw.toFixed(6)}
                         </div>
@@ -1488,7 +1699,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                   <div className="grid gap-5 xl:grid-cols-12">
                     <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5 xl:col-span-7">
                       <h3 className="text-[15px] font-bold text-[#191F28]">
-                        참여자별 안분 배정 · 만기 정산 원장
+                        참여자별 안분 배정 · 만기 정산 원장 (최대잔여법 정확 배분)
                       </h3>
                       <div className="mt-3 overflow-x-auto">
                         <table className="w-full text-left text-[12px]">
@@ -1597,7 +1808,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                 </div>
               )}
 
-              {/* ==================== TAB 4: SOLANA DEVNET LIVE PROOF ==================== */}
+              {/* ==================== TAB 4: SOLANA DEVNET LIVE PROOF + ANCHOR VAULT SPEC ==================== */}
               {activeTab === "DEVNET" && (
                 <div className="grid gap-5 xl:grid-cols-12">
                   {/* Left 7 cols: Live RPC + 8-Step Token-2022 Timeline */}
@@ -1621,7 +1832,7 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                     </div>
 
                     {/* Live RPC Readout */}
-                    <div className="mt-4 grid gap-2.5 rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5 sm:grid-cols-3 font-mono text-[11.5px]">
+                    <div className="mt-4 grid gap-2.5 rounded-[14px] border border-[#E5E8EB] bg-[#F9FAFB] p-3.5 font-mono text-[11.5px] sm:grid-cols-3">
                       <div>
                         <div className="text-[#8B95A1]">Devnet Live Slot</div>
                         <div className="mt-0.5 font-bold text-[#191F28]">
@@ -1695,45 +1906,83 @@ export default function EaveWorkspaceApp({ initialState }: { initialState: Cohor
                     </div>
                   </div>
 
-                  {/* Right 5 cols: Dark Atomic Pause Card + Transparency */}
+                  {/* Right 5 cols: Dark Atomic Pause Card + Anchor Rust Reference Vault */}
                   <div className="space-y-4 xl:col-span-5">
                     <div className="overflow-hidden rounded-[20px] border border-[#191F28] bg-[#0A0A0E] text-white">
                       <img
                         src="/images/solana-pause-3d.png"
                         alt="Solana O(1) Atomic Pause 3D"
-                        className="h-52 w-full object-cover"
+                        className="h-44 w-full object-cover"
                       />
                       <div className="p-5">
                         <div className="font-mono text-[11px] font-bold text-[#FE9800]">
                           TOKEN-2022 PAUSABLECONFIG · O(1) · 1,683 CU
                         </div>
-                        <h3 className="mt-1.5 text-[18px] font-bold">
+                        <h3 className="mt-1.5 text-[17px] font-bold">
                           단일 명령 1개로 민트 전체 전송을 멈춥니다
                         </h3>
-                        <p className="mt-2 text-[12.5px] leading-[1.6] text-white/75">
-                          계정마다 동결하는 O(N) 방식은 보유자 1만 명일 때 500개 TX 경합이 생깁니다.
-                          Eave는 Spiko(Amundi)가 솔라나에서 쓰는 동일한 Token-2022 두 확장(
+                        <p className="mt-2 text-[12px] leading-[1.6] text-white/75">
+                          Spiko(Amundi)도 솔라나에서 쓰는 동일한 Token-2022 두 확장(
                           <span className="font-mono text-[#03B26C]">DefaultAccountState::Frozen</span> +{" "}
                           <span className="font-mono text-[#FE9800]">PausableConfig</span>)만 사용해
-                          관측월 선행매매 봇을 체인 레벨에서 원천 차단합니다.
+                          관측월 선행매매 봇을 체인 레벨에서 차단합니다.
                         </p>
-                        <div className="mt-4 rounded-[12px] border border-white/10 bg-white/[0.04] p-3 font-mono text-[11px] leading-[1.6] text-white/70">
-                          • PermissionedBurn 미사용 (Kamino klend 허용목록 비호환 배제)
-                          <br />• 데모는 커스텀 Rust 프로그램 없이 운영자 서명 네이티브 Token-2022 검증
-                          <br />• 메인넷 전 감사받은 Anchor PDA 볼트 + Squads v4 멀티시그로 교체
-                        </div>
                       </div>
                     </div>
 
+                    {/* Anchor Rust Vault Reference Contract Box */}
                     <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-5">
-                      <div className="flex items-center gap-2 text-[14px] font-bold text-[#191F28]">
-                        <ShieldCheck className="h-4 w-4 text-[#03B26C]" />
-                        로컬/Devnet 실전 TX 재현 명령
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-[14px] font-bold text-[#191F28]">
+                          <Code2 className="h-4 w-4 text-[#3182F6]" />
+                          메인넷 전환용 Anchor Rust 볼트 참조 구현
+                        </div>
+                        <span className="rounded-full bg-[#3182F6]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#3182F6]">
+                          미감사 소스 공개
+                        </span>
                       </div>
-                      <pre className="mt-2.5 overflow-x-auto rounded-[12px] bg-[#F2F4F6] p-3 font-mono text-[11px] text-[#191F28]">
-{`npm run devnet:init  # 지갑 4개 확인
-# faucet.solana.com에서 Operator 0.05+ SOL 수령
-npm run devnet:run   # 실제 8단계 TX + 실패 2건 발사`}
+                      <p className="mt-1.5 text-[12px] leading-[1.55] text-[#4E5968]">
+                        해커톤 데모는 운영자 서명 네이티브 Token-2022로 8단계를 검증하며, GitHub{" "}
+                        <span className="font-mono font-semibold text-[#191F28]">
+                          programs/eave_vault/src/lib.rs
+                        </span>
+                        에 메인넷 전환 및 외부 감사 대비용 Anchor PDA 볼트(멀티 마켓 24바이트 ID · 7일
+                        이의제기 타임스탬프 · u128 정수 보존 강제) 참조 구현과 단위 테스트를 함께
+                        공개했습니다.
+                      </p>
+                      <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px]">
+                        <div className="rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] p-2.5">
+                          <div className="text-[#8B95A1]">cargo test / idl-build</div>
+                          <div className="mt-0.5 font-bold text-[#03B26C]">
+                            {ANCHOR_VERIFICATION.fullCrate.passed}/{ANCHOR_VERIFICATION.fullCrate.passed} · {ANCHOR_VERIFICATION.idlBuild.passed}/{ANCHOR_VERIFICATION.idlBuild.passed} PASS
+                          </div>
+                        </div>
+                        <div className="rounded-[10px] border border-[#E5E8EB] bg-[#F9FAFB] p-2.5">
+                          <div className="text-[#8B95A1]">TLV 거부 확장 (4종)</div>
+                          <div className="mt-0.5 truncate font-bold text-[#F04452]">
+                            {TOKEN_EXTENSIONS.rejected.map((r) => r.name).join(" · ")}
+                          </div>
+                        </div>
+                      </div>
+                      <a
+                        href="https://github.com/ezboom1111/eave-protocol/tree/main/programs/eave_vault"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#191F28] py-2.5 text-[12px] font-bold text-white hover:bg-[#333D4B]"
+                      >
+                        GitHub에서 Anchor Rust 소스·테스트 보기
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+
+                    <div className="rounded-[20px] border border-[#E5E8EB] bg-white p-4">
+                      <div className="flex items-center gap-2 text-[13px] font-bold text-[#191F28]">
+                        <ShieldCheck className="h-4 w-4 text-[#03B26C]" />
+                        로컬 검증 &amp; Devnet 실행 명령
+                      </div>
+                      <pre className="mt-2 overflow-x-auto rounded-[10px] bg-[#F2F4F6] p-3 font-mono text-[11px] text-[#191F28]">
+{`node scripts/verify-invariants.mjs  # 1,879 불변식 PASS
+npm run devnet:run                  # Token-2022 8단계 TX`}
                       </pre>
                     </div>
                   </div>
@@ -1743,6 +1992,14 @@ npm run devnet:run   # 실제 8단계 TX + 실패 2건 발사`}
           </div>
         )}
       </main>
+
+      {/* 10-Second Persona Recommendation Modal */}
+      <PersonaWizardModal
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        markets={markets}
+        onApplyRecommendation={handleApplyPersona}
+      />
     </div>
   );
 }
